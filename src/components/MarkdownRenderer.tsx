@@ -7,56 +7,56 @@ interface MarkdownRendererProps {
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   return (
-    <div className="alia-markdown text-[16px] leading-[1.7] text-[#f5f5f5] break-words">
+    <div className="alia-markdown text-[15.5px] sm:text-[16px] leading-[1.7] tracking-[0.005em] text-[#F1F5F9] break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           p: ({ children }) => (
-            <p className="mb-3 last:mb-0 text-[#f5f5f5]">{children}</p>
+            <p className="mb-3 last:mb-0 text-[#F1F5F9]">{children}</p>
           ),
           h1: ({ children }) => (
-            <h1 className="text-2xl font-bold text-[#f5f5f5] mt-5 mb-3">
+            <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] mt-5 mb-3">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-xl font-bold text-[#f5f5f5] mt-4 mb-2.5">
+            <h2 className="text-xl font-semibold tracking-tight text-[#F8FAFC] mt-4 mb-2.5">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-lg font-semibold text-[#f5f5f5] mt-3.5 mb-2">
+            <h3 className="text-lg font-semibold text-[#F8FAFC] mt-3.5 mb-2">
               {children}
             </h3>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc pl-6 mb-3 space-y-1 text-[#f5f5f5]">
+            <ul className="list-disc pl-6 mb-3 space-y-1.5 text-[#F1F5F9]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal pl-6 mb-3 space-y-1 text-[#f5f5f5]">
+            <ol className="list-decimal pl-6 mb-3 space-y-1.5 text-[#F1F5F9]">
               {children}
             </ol>
           ),
-          li: ({ children }) => <li className="text-[#f5f5f5]">{children}</li>,
+          li: ({ children }) => <li className="text-[#F1F5F9]">{children}</li>,
           a: ({ href, children }) => (
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sky-400 underline hover:text-sky-300"
+              className="text-[#60A5FA] underline underline-offset-2 hover:text-[#93C5FD] transition-colors"
             >
               {children}
             </a>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-[#4a4a4a] pl-4 italic text-[#d6d6d6] my-3">
+            <blockquote className="border border-[#262B36] bg-[#12151B] rounded-lg px-4 py-2.5 text-[#CBD5E1] my-3">
               {children}
             </blockquote>
           ),
           pre: ({ children }) => (
-            <pre className="bg-[#111111] rounded-[10px] p-[15px] my-3 overflow-x-auto text-sm leading-relaxed text-[#f5f5f5]">
+            <pre className="bg-[#090B0E] border border-[#242934] rounded-[10px] p-4 my-3 overflow-x-auto font-mono text-[13.5px] leading-relaxed text-[#E2E8F0]">
               {children}
             </pre>
           ),
@@ -64,14 +64,14 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             const isBlock = Boolean(className);
             if (isBlock) {
               return (
-                <code className={`${className} text-[#f5f5f5]`} {...props}>
+                <code className={`${className} font-mono text-[#E2E8F0]`} {...props}>
                   {children}
                 </code>
               );
             }
             return (
               <code
-                className="bg-[#111111] px-1.5 py-0.5 rounded text-[0.9em] text-[#f5f5f5]"
+                className="bg-[#090B0E] border border-[#242934] px-1.5 py-0.5 rounded font-mono text-[0.875em] text-[#E2E8F0]"
                 {...props}
               >
                 {children}
@@ -79,23 +79,23 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             );
           },
           table: ({ children }) => (
-            <div className="overflow-x-auto my-3">
-              <table className="min-w-full border-collapse border border-[#444444] text-sm">
+            <div className="overflow-x-auto my-3 rounded-lg border border-[#262B36]">
+              <table className="min-w-full border-collapse text-sm tabular-nums">
                 {children}
               </table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="border border-[#444444] bg-[#2a2a2a] px-3 py-2 text-left font-semibold text-[#f5f5f5]">
+            <th className="border-b border-r last:border-r-0 border-[#262B36] bg-[#1B202A] px-3 py-2 text-left font-semibold text-[#F8FAFC]">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="border border-[#444444] px-3 py-2 text-[#f5f5f5]">
+            <td className="border-b border-r last:border-r-0 border-[#262B36] px-3 py-2 text-[#E2E8F0]">
               {children}
             </td>
           ),
-          hr: () => <hr className="border-[#3a3a3a] my-4" />,
+          hr: () => <hr className="border-[#242934] my-4" />,
         }}
       >
         {content}

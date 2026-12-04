@@ -66,7 +66,9 @@ export function App() {
   );
   const [useSearch, setUseSearch] = useState(true);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
 
   const attachMenuRef = useRef<HTMLDivElement>(null);
@@ -274,7 +276,9 @@ export function App() {
           m.id === assistantId
             ? {
                 ...m,
-                content: fullResponse || "ALIA AI couldn't complete that request right now.\n\nPlease try again.",
+                content:
+                  fullResponse ||
+                  "ALIA AI couldn't complete that request right now.\n\nPlease try again.",
                 ...(sources ? { sources } : {}),
               }
             : m,
@@ -303,11 +307,11 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#212121] text-[#f5f5f5]">
+    <div className="flex min-h-screen w-full bg-[#0F1115] text-[#F1F5F9]">
       {/* Mobile backdrop when sidebar is open */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] md:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -315,26 +319,31 @@ export function App() {
 
       {/* SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[260px] shrink-0 flex-col bg-[#171717] p-5 transition-transform duration-200 md:sticky md:top-0 md:h-screen ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[260px] shrink-0 flex-col border-r border-[#242934] bg-[#0B0D11] p-5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:sticky md:top-0 md:h-screen ${
           sidebarOpen
             ? 'translate-x-0'
             : '-translate-x-full md:-ml-[260px]'
         }`}
         aria-label="ALIA AI Sidebar"
       >
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="text-[24px] font-bold leading-tight text-[#f5f5f5] mb-[4px]">
-              ALIA AI
+            <div className="flex items-center gap-2.5 mb-1">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2563EB]/35 bg-[#2563EB]/15 text-xs font-bold text-[#60A5FA]">
+                A
+              </span>
+              <span className="text-[20px] font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap">
+                ALIA AI
+              </span>
             </div>
-            <div className="text-[13px] text-[#9b9b9b] mb-[25px]">
+            <div className="text-[13px] text-[#94A3B8] mb-6">
               Intelligent Assistant
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-[#9b9b9b] hover:bg-[#2f2f2f] hover:text-white cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-[#94A3B8] transition-colors duration-150 hover:bg-[#161920] hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-pointer"
             aria-label="Close sidebar"
             title="Collapse sidebar"
           >
@@ -356,28 +365,39 @@ export function App() {
           type="button"
           onClick={handleNewChat}
           disabled={isStreaming}
-          className="w-full min-h-[42px] rounded-[10px] border border-[#444444] bg-[#2f2f2f] px-4 py-2 text-[15px] font-medium text-white transition-colors hover:border-[#666666] hover:bg-[#3a3a3a] disabled:opacity-60 cursor-pointer"
+          className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-[#2A303C] bg-[#161920] px-4 py-2 text-[14px] font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3A4252] hover:bg-[#1E232E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] disabled:opacity-50 whitespace-nowrap cursor-pointer"
         >
-          ＋ New Chat
+          <svg
+            className="h-4 w-4 text-[#60A5FA]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New Chat</span>
         </button>
 
-        <hr className="my-5 border-[#333333]" />
+        <hr className="my-5 border-[#242934]" />
 
-        <div className="space-y-2 text-[12px] text-[#9b9b9b]">
-          <p>ALIA AI</p>
+        <div className="mt-auto space-y-1.5 text-[12px] leading-relaxed text-[#94A3B8]">
+          <p className="font-medium text-[#CBD5E1]">ALIA AI</p>
           <p>AI can make mistakes. Verify important information.</p>
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <div className="flex min-h-screen flex-1 flex-col min-w-0">
-        {/* Transparent header with sidebar expand button */}
-        <header className="sticky top-0 z-30 flex h-[2.75rem] items-center px-3 bg-transparent">
+        {/* Top bar with sidebar toggle when collapsed */}
+        <header className="sticky top-0 z-30 flex h-12 items-center px-3 sm:px-5 bg-transparent">
           {!sidebarOpen && (
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg bg-[#212121]/80 p-2 text-[#d6d6d6] hover:bg-[#2f2f2f] hover:text-white cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#262B36] bg-[#161920]/90 text-[#CBD5E1] transition-colors duration-150 hover:border-[#3A4252] hover:bg-[#1E232E] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-pointer"
               aria-label="Open sidebar"
               title="Open sidebar"
             >
@@ -397,14 +417,17 @@ export function App() {
         </header>
 
         {/* Centered container (max-width: 950px) */}
-        <main className="mx-auto flex w-full max-w-[950px] flex-1 flex-col px-2.5 sm:px-6 pt-2 pb-4">
+        <main className="mx-auto flex w-full max-w-[950px] flex-1 flex-col px-3 sm:px-6 pt-2 pb-4">
           {/* WELCOME SCREEN */}
           {messages.length === 0 && (
-            <div className="flex flex-1 flex-col items-center justify-start">
-              <h1 className="text-center text-[26px] sm:text-[40px] font-bold text-white mt-5 sm:mt-[90px]">
+            <div className="flex flex-1 flex-col items-center justify-start pt-8 sm:pt-20">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#2563EB]/35 bg-[#2563EB]/15 text-lg font-bold text-[#60A5FA]">
+                A
+              </div>
+              <h1 className="text-center text-[28px] sm:text-[40px] font-bold tracking-tight text-[#F8FAFC] text-balance">
                 ALIA AI
               </h1>
-              <p className="text-center text-[14px] sm:text-[18px] text-[#b4b4b4] mt-[10px] mb-5 sm:mb-[40px] px-2">
+              <p className="text-center text-[15px] sm:text-[18px] text-[#94A3B8] mt-2.5 mb-8 px-2">
                 How can I help you today?
               </p>
             </div>
@@ -412,7 +435,7 @@ export function App() {
 
           {/* CHAT HISTORY */}
           {messages.length > 0 && (
-            <div className="flex-1 space-y-6 pb-6">
+            <div className="flex-1 space-y-4 pb-6">
               {messages.map((message, index) => {
                 const isLastAssistant =
                   isStreaming &&
@@ -422,15 +445,20 @@ export function App() {
                   ? `${message.content}▌`
                   : message.content;
 
+                const isUser = message.role === 'user';
+
                 return (
                   <div
                     key={message.id}
-                    className="flex items-start gap-3 sm:gap-4"
+                    className={`flex items-start gap-3.5 rounded-xl border px-4 py-3.5 sm:px-5 sm:py-4 ${
+                      isUser
+                        ? 'border-[#2B3240] bg-[#1C212B]'
+                        : 'border-[#242934] bg-[#161920]'
+                    }`}
                   >
-                    {/* Avatar matching Streamlit st.chat_message */}
-                    {message.role === 'user' ? (
+                    {isUser ? (
                       <div
-                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ff4b4b]/90 text-white"
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#343C4D] bg-[#252B37] text-[#E2E8F0]"
                         aria-label="User"
                       >
                         <svg
@@ -443,7 +471,7 @@ export function App() {
                       </div>
                     ) : (
                       <div
-                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ffa421]/90 text-[#171717] font-bold text-sm"
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#2563EB]/35 bg-[#2563EB]/15 text-sm font-bold text-[#60A5FA]"
                         aria-label="ALIA AI"
                       >
                         A
@@ -455,7 +483,8 @@ export function App() {
                         <img
                           src={message.image.previewUrl}
                           alt={message.image.name || 'Uploaded image'}
-                          className="max-w-full sm:max-w-[400px] h-auto rounded-lg object-contain"
+                          referrerPolicy="no-referrer"
+                          className="max-w-full sm:max-w-[400px] h-auto rounded-lg border border-[#2B3240] object-contain"
                         />
                       )}
 
@@ -463,16 +492,16 @@ export function App() {
                         <MarkdownRenderer content={displayContent} />
                       ) : (
                         isLastAssistant && (
-                          <p className="text-[16px] leading-[1.7] text-[#f5f5f5]">
+                          <p className="text-[16px] leading-[1.7] text-[#60A5FA]">
                             ▌
                           </p>
                         )
                       )}
 
                       {message.sources && message.sources.length > 0 && (
-                        <div className="pt-1">
-                          <details className="text-xs text-[#9b9b9b]">
-                            <summary className="cursor-pointer hover:text-[#d6d6d6]">
+                        <div className="border-t border-[#242934] pt-2.5">
+                          <details className="text-xs text-[#94A3B8]">
+                            <summary className="cursor-pointer font-medium hover:text-[#CBD5E1] transition-colors">
                               Sources ({message.sources.length})
                             </summary>
                             <ul className="mt-2 space-y-1 pl-4 list-disc">
@@ -482,7 +511,7 @@ export function App() {
                                     href={src.uri}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-sky-400 hover:underline break-all"
+                                    className="text-[#60A5FA] hover:text-[#93C5FD] hover:underline break-all"
                                   >
                                     {src.title}
                                   </a>
@@ -494,11 +523,11 @@ export function App() {
                       )}
 
                       {message.technicalDetails && (
-                        <details className="rounded-lg border border-[#3a3a3a] bg-[#1a1a1a] px-3 py-2 text-xs text-[#d6d6d6]">
-                          <summary className="cursor-pointer font-medium">
+                        <details className="rounded-lg border border-[#242934] bg-[#090B0E] px-3 py-2 text-xs text-[#94A3B8]">
+                          <summary className="cursor-pointer font-medium text-[#CBD5E1]">
                             Technical details (for troubleshooting)
                           </summary>
-                          <pre className="mt-2 overflow-x-auto rounded bg-[#111111] p-2.5 text-xs text-[#f5f5f5]">
+                          <pre className="mt-2 overflow-x-auto font-mono text-xs text-[#E2E8F0]">
                             <code>{message.technicalDetails}</code>
                           </pre>
                         </details>
@@ -511,17 +540,25 @@ export function App() {
             </div>
           )}
 
-          {/* CUSTOM STICKY BOTTOM BAR */}
-          <div className="sticky bottom-0 z-20 mt-auto bg-[#212121] pt-[10px] pb-[18px] w-full">
+          {/* CUSTOM STICKY BOTTOM COMPOSER */}
+          <div className="sticky bottom-0 z-20 mt-auto w-full bg-[#0F1115]/95 pt-2.5 pb-4 backdrop-blur-sm">
             {pendingImage && (
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="inline-block rounded-[10px] border border-[#4a4a4a] bg-[#2f2f2f] px-[10px] py-[4px] text-[13px] text-[#d6d6d6]">
-                  🖼️ Image attached — will be sent with your next message
+              <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-[#2B3240] bg-[#181C24] px-3 py-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <img
+                    src={pendingImage.previewUrl}
+                    alt={pendingImage.name || 'Attached image'}
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 shrink-0 rounded-md border border-[#2B3240] object-cover"
+                  />
+                  <span className="truncate text-[13px] text-[#CBD5E1]">
+                    Image attached — will be sent with your next message
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPendingImage(null)}
-                  className="shrink-0 rounded-lg border border-[#4a4a4a] bg-[#2f2f2f] px-3 py-1 text-xs text-[#f5f5f5] hover:bg-[#3a3a3a] cursor-pointer"
+                  className="shrink-0 rounded-lg border border-[#2E3543] bg-[#1F2430] px-3 py-1 text-xs font-medium text-[#E2E8F0] transition-colors hover:bg-[#272D3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] whitespace-nowrap cursor-pointer"
                 >
                   Remove
                 </button>
@@ -530,27 +567,48 @@ export function App() {
 
             <form
               onSubmit={handleSubmit}
-              className="flex w-full flex-nowrap items-center gap-1.5 sm:gap-2.5"
+              className="flex w-full flex-nowrap items-center gap-2 rounded-2xl border border-[#2B3240] bg-[#181C24] p-1.5 sm:p-2 transition-colors focus-within:border-[#3B82F6]"
             >
               {/* "+" attach popover menu */}
               <div className="relative shrink-0" ref={attachMenuRef}>
                 <button
                   type="button"
                   onClick={() => setAttachMenuOpen((prev) => !prev)}
-                  className="rounded-[22px] border border-[#4a4a4a] bg-[#2f2f2f] px-[8px] sm:px-[14px] py-[6px] sm:py-[8px] text-[15px] sm:text-[18px] text-white transition-colors hover:bg-[#3a3a3a] cursor-pointer"
+                  className="flex h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-xl border border-[#2B3240] bg-[#1F2430] text-[#E2E8F0] transition-colors duration-150 hover:border-[#3A4252] hover:bg-[#272D3B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-pointer"
                   aria-label="Attachments and tools"
                   aria-expanded={attachMenuOpen}
                 >
-                  ➕
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
                 </button>
 
                 {attachMenuOpen && (
-                  <div className="absolute bottom-full left-0 mb-2 w-72 rounded-xl border border-[#444444] bg-[#262626] p-4 shadow-2xl z-50">
-                    <div className="text-[15px] font-medium text-[#f5f5f5]">
-                      📎 Add photos &amp; files
+                  <div className="absolute bottom-full left-0 z-50 mb-3 w-72 rounded-xl border border-[#2B3240] bg-[#181C24] p-4 shadow-2xl">
+                    <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F8FAFC]">
+                      <svg
+                        className="h-4 w-4 text-[#60A5FA]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                      </svg>
+                      <span>Add photos &amp; files</span>
                     </div>
-                    <div className="text-[12px] text-[#9b9b9b] mb-2.5">
-                      Upload from computer
+                    <div className="mt-0.5 mb-2.5 text-[12px] text-[#94A3B8]">
+                      Upload PNG, JPG, or JPEG from computer
                     </div>
 
                     <input
@@ -563,19 +621,31 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full rounded-lg border border-dashed border-[#555555] bg-[#1e1e1e] px-3 py-2 text-left text-[13px] text-[#d6d6d6] hover:border-[#777777] hover:bg-[#2c2c2c] cursor-pointer"
+                      className="w-full rounded-lg border border-dashed border-[#343C4D] bg-[#12151B] px-3 py-2 text-left text-[13px] text-[#CBD5E1] transition-colors hover:border-[#3B82F6] hover:bg-[#1B202A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-pointer"
                     >
-                      Browse PNG, JPG, JPEG...
+                      Browse image file...
                     </button>
 
-                    <hr className="my-3.5 border-[#3a3a3a]" />
+                    <hr className="my-3.5 border-[#242934]" />
 
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <div className="text-[15px] font-medium text-[#f5f5f5]">
-                          🌐 Web search
+                        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F8FAFC]">
+                          <svg
+                            className="h-4 w-4 text-[#60A5FA]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                          </svg>
+                          <span>Web search</span>
                         </div>
-                        <div className="text-[12px] text-[#9b9b9b]">
+                        <div className="mt-0.5 text-[12px] text-[#94A3B8]">
                           Let ALIA AI look up current info
                         </div>
                       </div>
@@ -585,8 +655,8 @@ export function App() {
                         aria-checked={useSearch}
                         aria-label="Enable web search"
                         onClick={() => setUseSearch((prev) => !prev)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                          useSearch ? 'bg-[#ff4b4b]' : 'bg-[#4a4a4a]'
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                          useSearch ? 'bg-[#2563EB]' : 'bg-[#2E3543]'
                         }`}
                       >
                         <span
@@ -609,17 +679,28 @@ export function App() {
                 placeholder="Message ALIA AI..."
                 aria-label="Message ALIA AI"
                 disabled={isStreaming}
-                className="min-w-0 flex-1 rounded-[22px] border border-[#4a4a4a] bg-[#2f2f2f] px-3 sm:px-4 py-2 sm:py-[10px] text-[13px] sm:text-[15px] text-white placeholder-[#9b9b9b] focus:border-[#666666] focus:outline-none disabled:opacity-70"
+                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[14px] sm:text-[15px] text-[#F1F5F9] placeholder-[#64748B] focus:outline-none disabled:opacity-70"
               />
 
-              {/* Circular white Send button */}
+              {/* Cobalt Send button */}
               <button
                 type="submit"
                 disabled={isStreaming || !promptText.trim()}
                 aria-label="Send message"
-                className="flex h-[36px] w-[36px] min-w-[36px] sm:h-[42px] sm:w-[42px] sm:min-w-[42px] shrink-0 items-center justify-center rounded-full bg-white text-[15px] sm:text-[18px] text-[#1f1f1f] transition-colors hover:bg-[#e6e6e6] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                className="flex h-10 w-10 sm:h-[42px] sm:w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white transition-colors duration-150 hover:bg-[#3B82F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] disabled:bg-[#1F2430] disabled:text-[#64748B] cursor-pointer disabled:cursor-not-allowed"
               >
-                ➤
+                <svg
+                  className="h-4 w-4 sm:h-5 sm:w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 2L11 13" />
+                  <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                </svg>
               </button>
             </form>
           </div>
