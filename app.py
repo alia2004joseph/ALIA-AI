@@ -1,9 +1,21 @@
 import os
 import streamlit as st
 import streamlit.components.v1 as components
-from google import genai
-from google.genai import types
 from PIL import Image
+
+try:
+    from google import genai
+    from google.genai import types
+    HAS_GEMINI = True
+except Exception:
+    HAS_GEMINI = False
+
+try:
+    from huggingface_hub import hf_hub_download
+    from llama_cpp import Llama
+    HAS_LLAMA = True
+except Exception:
+    HAS_LLAMA = False
 
 # =========================================================
 # 1. PAGE CONFIGURATION
@@ -452,9 +464,8 @@ MODEL_NAME = "gemini-2.5-flash"
 
 @st.cache_resource
 def load_offline_model():
-    from huggingface_hub import hf_hub_download
-    from llama_cpp import Llama
-
+    if not HAS_LLAMA:
+        raise ImportError("llama-cpp-python or huggingface_hub is not installed.")
     model_path = hf_hub_download(
         repo_id="HuggingFaceTB/SmolLM2-135M-Instruct-GGUF",
         filename="smollm2-135m-instruct-q4_k_m.gguf",
@@ -464,6 +475,8 @@ def load_offline_model():
 
 def get_offline_response(conversation):
     try:
+        if not HAS_LLAMA:
+            raise ImportError("Offline package dependencies (llama-cpp-python) are not available.")
         llm = load_offline_model()
         prompt = ""
         for msg in conversation:
@@ -514,9 +527,9 @@ def get_offline_response(conversation):
                         parts=[
                             types.Part(
                                 text=(
-                                    "🔌 Offline Mode notice: Could not load local"
+                                    "🔌 Offline Mode notice: Could not initialize local"
                                     f" SmolLM2 model ({e}). Please check your"
-                                    " network or switch back to Online Mode."
+                                    " environment or switch back to Online Mode."
                                 )
                             )
                         ],
@@ -528,6 +541,8 @@ def get_offline_response(conversation):
 
 
 def get_text_response(conversation, tools):
+    if not HAS_GEMINI:
+        raise RuntimeError("GOOGLE_GENAI_NOT_INSTALLED")
     if not API_KEYS:
         raise RuntimeError("NO_API_KEYS_CONFIGURED")
 
@@ -567,6 +582,8 @@ def get_text_response(conversation, tools):
 
 
 def get_image_response(prompt, image, tools):
+    if not HAS_GEMINI:
+        raise RuntimeError("GOOGLE_GENAI_NOT_INSTALLED")
     if not API_KEYS:
         raise RuntimeError("NO_API_KEYS_CONFIGURED")
 
@@ -964,11 +981,11 @@ if final_prompt:
     for message in st.session_state.messages:
         role = "model" if message["role"] == "assistant" else message["role"]
         conversation.append(
-            types.Content(role=role, parts=[types.Part(text=message["content"])])
+            types.Content(role=role, parts=[types.Part(text=message["content"])]) if HAS_GEMINI else {"role": role, "content": message["content"]}
         )
 
     tools = []
-    if st.session_state.use_search:
+    if st.session_state.use_search and HAS_GEMINI:
         tools.append(types.Tool(google_search=types.GoogleSearch()))
 
     with st.chat_message("assistant"):
@@ -979,6 +996,13 @@ if final_prompt:
             is_offline = st.session_state.get("offline_mode_toggle", False)
             if is_offline:
                 response_stream = get_offline_response(conversation)
+            elif not HAS_GEMINI:
+                full_response = (
+                    "⚠️ `google-genai` is not installed in this environment. "
+                    "Please switch to Offline Mode in the sidebar or install `google-genai`."
+                )
+                response_placeholder.markdown(full_response)
+                response_stream = []
             elif not API_KEYS:
                 full_response = (
                     "⚠️ No Gemini API key found. Please configure `GEMINI_API_KEY` "
