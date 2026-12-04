@@ -1,0 +1,8 @@
+{
+  "name": "ALIA AI",
+  "description": "An intelligent AI chat assistant powered by Gemini with streaming responses, image understanding, and optional Google Search grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
