@@ -157,39 +157,6 @@ footer,
     padding: 0 4px;
 }
 
-.whatsapp-action-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: transparent !important;
-    border: none !important;
-    padding: 8px 4px;
-    cursor: pointer;
-    text-align: left;
-    width: 100%;
-    transition: opacity 0.15s ease;
-}
-
-.whatsapp-action-row:hover {
-    opacity: 0.8;
-}
-
-.whatsapp-action-icon {
-    font-size: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    flex-shrink: 0;
-}
-
-.whatsapp-action-text {
-    font-size: 16px;
-    font-weight: 400;
-    color: #FFFFFF !important;
-    letter-spacing: -0.01em;
-}
-
 /* =========================================================
    FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
    [+] [Ask ALIA AI] [🎙️] [ıll]
@@ -443,7 +410,7 @@ if "starter_selected" not in st.session_state:
     st.session_state.starter_selected = None
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION
+# 5. SYSTEM INSTRUCTION & OFFLINE LLM LOADER
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -481,6 +448,83 @@ Be professional, clear and conversational.
 """
 
 MODEL_NAME = "gemini-2.5-flash"
+
+
+@st.cache_resource
+def load_offline_model():
+    from huggingface_hub import hf_hub_download
+    from llama_cpp import Llama
+
+    model_path = hf_hub_download(
+        repo_id="HuggingFaceTB/SmolLM2-135M-Instruct-GGUF",
+        filename="smollm2-135m-instruct-q4_k_m.gguf",
+    )
+    return Llama(model_path=model_path, n_ctx=2048, n_threads=2, verbose=False)
+
+
+def get_offline_response(conversation):
+    try:
+        llm = load_offline_model()
+        prompt = ""
+        for msg in conversation:
+            role = (
+                msg.role
+                if hasattr(msg, "role")
+                else msg.get("role", "user")
+            )
+            parts = (
+                msg.parts
+                if hasattr(msg, "parts")
+                else msg.get("parts", [types.Part(text=msg.get("content", ""))])
+            )
+            text = ""
+            for p in parts:
+                if hasattr(p, "text") and p.text:
+                    text += p.text
+            if role == "user":
+                prompt += f"<|im_start|>user\n{text}<|im_end|>\n"
+            elif role in ("model", "assistant"):
+                prompt += f"<|im_start|>assistant\n{text}<|im_end|>\n"
+        prompt += "<|im_start|>assistant\n"
+
+        output = llm(
+            prompt,
+            max_tokens=512,
+            stop=["<|im_end|>"],
+            echo=False,
+            stream=True,
+        )
+        for chunk in output:
+            text_chunk = chunk["choices"][0]["text"]
+            if text_chunk:
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(
+                                parts=[types.Part(text=text_chunk)], role="model"
+                            )
+                        )
+                    ]
+                )
+    except Exception as e:
+        yield types.GenerateContentResponse(
+            candidates=[
+                types.Candidate(
+                    content=types.Content(
+                        parts=[
+                            types.Part(
+                                text=(
+                                    "🔌 Offline Mode notice: Could not load local"
+                                    f" SmolLM2 model ({e}). Please check your"
+                                    " network or switch back to Online Mode."
+                                )
+                            )
+                        ],
+                        role="model",
+                    )
+                )
+            ]
+        )
 
 
 def get_text_response(conversation, tools):
@@ -562,7 +606,7 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 6. SIDEBAR DRAWER
+# 6. SIDEBAR DRAWER WITH OFFLINE MODE TOGGLE
 # =========================================================
 
 with st.sidebar:
@@ -576,7 +620,19 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.caption("ALIA AI • Powered by Gemini")
+    st.subheader("⚙️ Settings")
+    offline_mode = st.toggle(
+        "🔌 Offline Mode (SmolLM2)",
+        value=False,
+        help=(
+            "Use local quantized LLM (SmolLM2-135M) when offline or API"
+            " quotas run out."
+        ),
+        key="offline_mode_toggle",
+    )
+
+    st.divider()
+    st.caption("ALIA AI • Powered by Gemini & SmolLM2")
     st.caption("AI can make mistakes. Verify important information.")
 
 # =========================================================
@@ -704,7 +760,6 @@ for idx, message in enumerate(st.session_state.messages):
 
 # =========================================================
 # 10. FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
-# [+] [Ask ALIA AI] [🎙️] [ıll]
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -921,12 +976,17 @@ if final_prompt:
         full_response = ""
 
         try:
-            if not API_KEYS:
+            is_offline = st.session_state.get("offline_mode_toggle", False)
+            if is_offline:
+                response_stream = get_offline_response(conversation)
+            elif not API_KEYS:
                 full_response = (
                     "⚠️ No Gemini API key found. Please configure `GEMINI_API_KEY` "
-                    "or `GEMINI_KEY_1` in your Streamlit Secrets (`secrets.toml`)."
+                    "or `GEMINI_KEY_1` in your Streamlit Secrets (`secrets.toml`), "
+                    "or switch to Offline Mode in the sidebar."
                 )
                 response_placeholder.markdown(full_response)
+                response_stream = []
             else:
                 if image_to_show is not None:
                     response_stream = get_image_response(
@@ -937,23 +997,32 @@ if final_prompt:
                         conversation=conversation, tools=tools
                     )
 
-                for chunk in response_stream:
-                    if chunk.text:
-                        full_response += chunk.text
-                        response_placeholder.markdown(full_response + "▌")
+            for chunk in response_stream:
+                chunk_text = ""
+                if hasattr(chunk, "text") and chunk.text:
+                    chunk_text = chunk.text
+                elif hasattr(chunk, "candidates") and chunk.candidates:
+                    try:
+                        chunk_text = chunk.candidates[0].content.parts[0].text
+                    except Exception:
+                        pass
+                if chunk_text:
+                    full_response += chunk_text
+                    response_placeholder.markdown(full_response + "▌")
 
+            if full_response:
                 response_placeholder.markdown(full_response)
 
         except Exception as error:
             error_text = str(error).lower()
             if "all_gemini_keys_exhausted" in error_text:
-                full_response = "ALIA AI is temporarily experiencing high demand. Please try again shortly."
+                full_response = "ALIA AI is temporarily experiencing high demand. Please try again shortly or switch to Offline Mode in the sidebar."
             elif (
                 "429" in error_text
                 or "resource_exhausted" in error_text
                 or "quota" in error_text
             ):
-                full_response = "ALIA AI is temporarily busy. Please try again shortly."
+                full_response = "ALIA AI is temporarily busy. Please try again shortly or switch to Offline Mode in the sidebar."
             else:
                 full_response = "ALIA AI couldn't complete that request right now. Please try again."
 
