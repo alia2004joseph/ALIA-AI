@@ -1,8 +1,8 @@
+import os
 import streamlit as st
 from google import genai
 from google.genai import types
 from PIL import Image
-
 
 # =========================================================
 # 1. PAGE CONFIGURATION
@@ -12,25 +12,30 @@ st.set_page_config(
     page_title="ALIA AI",
     page_icon="A",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-
 # =========================================================
-# 2. CUSTOM CSS
+# 2. CUSTOM CSS — DEEP CHARCOAL SLATE & COBALT THEME
 # =========================================================
 
-st.markdown("""
+st.markdown(
+    """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
 
 .stApp {
-    background-color: #212121;
+    background-color: #0F1115;
 }
 
 .block-container {
     max-width: 950px;
     padding-top: 2rem;
-    padding-bottom: 1rem;
+    padding-bottom: 1.5rem;
 }
 
 [data-testid="stMain"] p,
@@ -38,297 +43,248 @@ st.markdown("""
 [data-testid="stMain"] h1,
 [data-testid="stMain"] h2,
 [data-testid="stMain"] h3 {
-    color: #f5f5f5 !important;
+    color: #F1F5F9 !important;
 }
 
 /* SIDEBAR */
-
 [data-testid="stSidebar"] {
-    background-color: #171717;
+    background-color: #0B0D11;
+    border-right: 1px solid #242934;
 }
 
 [data-testid="stSidebar"] * {
-    color: #f5f5f5;
+    color: #F1F5F9;
+}
+
+.sidebar-logo-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.sidebar-logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(37, 99, 235, 0.15);
+    border: 1px solid rgba(37, 99, 235, 0.35);
+    color: #60A5FA;
+    font-weight: 700;
+    font-size: 13px;
 }
 
 .sidebar-logo {
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 700;
-    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+    color: #F8FAFC !important;
 }
 
 .sidebar-subtitle {
     font-size: 13px;
-    color: #9b9b9b !important;
-    margin-bottom: 25px;
+    color: #94A3B8 !important;
+    margin-bottom: 24px;
 }
 
 [data-testid="stSidebar"] .stButton button {
-    background-color: #2f2f2f !important;
-    color: #ffffff !important;
-    border: 1px solid #444444 !important;
+    background-color: #161920 !important;
+    color: #F1F5F9 !important;
+    border: 1px solid #2A303C !important;
     border-radius: 10px !important;
     font-weight: 500 !important;
     min-height: 42px;
-}
-
-[data-testid="stSidebar"] .stButton button p {
-    color: #ffffff !important;
+    transition: all 0.15s ease;
 }
 
 [data-testid="stSidebar"] .stButton button:hover {
-    background-color: #3a3a3a !important;
-    border-color: #666666 !important;
+    background-color: #1E232E !important;
+    border-color: #3A4252 !important;
 }
 
 /* WELCOME AREA */
+.welcome-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(37, 99, 235, 0.15);
+    border: 1px solid rgba(37, 99, 235, 0.35);
+    color: #60A5FA;
+    font-weight: 700;
+    font-size: 20px;
+    margin: 60px auto 16px auto;
+}
 
 .alia-title {
     text-align: center;
     font-size: 40px;
     font-weight: 700;
-    color: #ffffff !important;
-    margin-top: 90px;
+    letter-spacing: -0.025em;
+    color: #F8FAFC !important;
+    margin-top: 0px;
 }
 
 .alia-subtitle {
     text-align: center;
-    color: #b4b4b4 !important;
+    color: #94A3B8 !important;
     font-size: 18px;
-    margin-top: 10px;
+    margin-top: 8px;
     margin-bottom: 40px;
 }
 
 /* CHAT MESSAGES */
-
 [data-testid="stChatMessage"] {
-    background: transparent;
+    background: #161920;
+    border: 1px solid #242934;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
 }
 
 [data-testid="stChatMessage"] p {
-    color: #f5f5f5 !important;
-    font-size: 16px;
+    color: #F1F5F9 !important;
+    font-size: 15.5px;
     line-height: 1.7;
 }
 
-[data-testid="stChatMessage"] li {
-    color: #f5f5f5 !important;
-}
-
 [data-testid="stChatMessage"] pre {
-    background-color: #111111 !important;
+    background-color: #090B0E !important;
+    border: 1px solid #242934 !important;
     border-radius: 10px;
-    padding: 15px;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace !important;
 }
 
 [data-testid="stChatMessage"] code {
-    color: #f5f5f5 !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    color: #E2E8F0 !important;
 }
 
-/* =========================================================
-   CUSTOM BOTTOM BAR
-   ========================================================= */
-
+/* CUSTOM BOTTOM BAR */
 .st-key-bottom_bar {
     position: sticky;
     bottom: 0;
     z-index: 999;
-    background-color: #212121;
-    padding: 10px 0 18px 0;
+    background-color: rgba(15, 17, 21, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 10px 0 16px 0;
 }
 
-/* "+" attach popover trigger */
-
+/* Attach menu popover */
 .st-key-attach_menu button {
-    background-color: #2f2f2f !important;
-    color: #ffffff !important;
-    border: 1px solid #4a4a4a !important;
-    border-radius: 22px !important;
+    background-color: #1F2430 !important;
+    color: #F1F5F9 !important;
+    border: 1px solid #2B3240 !important;
+    border-radius: 12px !important;
     padding: 8px 14px !important;
     font-size: 18px !important;
 }
 
 .st-key-attach_menu button:hover {
-    background-color: #3a3a3a !important;
+    background-color: #272D3B !important;
+    border-color: #3A4252 !important;
 }
 
-.st-key-attach_menu svg {
-    opacity: 0.6;
-}
-
-.attach-menu-item {
-    font-size: 15px;
-    font-weight: 500;
-    color: #f5f5f5 !important;
-    margin-bottom: 0px;
-}
-
-.attach-menu-subtext {
-    font-size: 12px;
-    color: #9b9b9b !important;
-    margin-bottom: 10px;
-}
-
-/* Text input inside the bottom bar */
-
+/* Input */
 .st-key-bottom_bar [data-testid="stTextInput"] input {
-    background-color: #2f2f2f !important;
-    color: #ffffff !important;
-    border: 1px solid #4a4a4a !important;
-    border-radius: 22px !important;
-    padding: 10px 16px !important;
+    background-color: #181C24 !important;
+    color: #F1F5F9 !important;
+    border: 1px solid #2B3240 !important;
+    border-radius: 14px !important;
+    padding: 11px 16px !important;
     font-size: 15px !important;
 }
 
-.st-key-bottom_bar [data-testid="stTextInput"] input::placeholder {
-    color: #9b9b9b !important;
+.st-key-bottom_bar [data-testid="stTextInput"] input:focus {
+    border-color: #3B82F6 !important;
 }
 
 /* Send button */
-
 .st-key-bottom_bar button[kind="formSubmit"] {
-    background-color: #ffffff !important;
-    color: #1f1f1f !important;
+    background-color: #2563EB !important;
+    color: #FFFFFF !important;
     border: none !important;
-    border-radius: 50% !important;
+    border-radius: 12px !important;
     width: 42px !important;
     height: 42px !important;
     min-width: 42px !important;
     padding: 0 !important;
     font-size: 18px !important;
+    transition: background-color 0.15s ease;
 }
 
 .st-key-bottom_bar button[kind="formSubmit"]:hover {
-    background-color: #e6e6e6 !important;
+    background-color: #3B82F6 !important;
 }
 
 /* Pending image badge */
-
 .pending-image-badge {
-    display: inline-block;
-    background-color: #2f2f2f;
-    border: 1px solid #4a4a4a;
+    display: inline-flex;
+    align-items: center;
+    background-color: #181C24;
+    border: 1px solid #2B3240;
     border-radius: 10px;
-    padding: 4px 10px;
+    padding: 6px 12px;
     font-size: 13px;
-    color: #d6d6d6 !important;
+    color: #CBD5E1 !important;
     margin-bottom: 8px;
 }
-
-/* HIDE STREAMLIT BRANDING */
 
 #MainMenu { visibility: hidden; }
 footer { visibility: hidden; }
 header { background: transparent !important; }
 
-/* =========================================================
-   MOBILE RESPONSIVE FIXES
-   ========================================================= */
-
 @media (max-width: 600px) {
-
-    html, body, .stApp {
-        overflow-x: hidden !important;
-    }
-
     .block-container {
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
-        padding-top: 3.2rem !important;
-        max-width: 100vw !important;
-        overflow-x: hidden !important;
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
     }
-
-    [data-testid="stHeader"] {
-        background: transparent !important;
-        height: 2.5rem !important;
+    .welcome-badge {
+        margin-top: 24px !important;
     }
-
-    [data-testid="collapsedControl"] {
-        z-index: 1000 !important;
-    }
-
-    .st-key-bottom_bar {
-        width: 100% !important;
-        max-width: 100% !important;
-        overflow-x: hidden !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-    }
-
-    .st-key-bottom_bar [data-testid="stHorizontalBlock"] {
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        gap: 4px !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-    }
-
-    .st-key-bottom_bar [data-testid="column"] {
-        min-width: 0 !important;
-        width: auto !important;
-        flex: 0 0 auto !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-
-    .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-    }
-
-    .st-key-attach_menu button {
-        padding: 6px 8px !important;
-        font-size: 15px !important;
-    }
-
-    .st-key-bottom_bar [data-testid="stTextInput"] {
-        width: 100% !important;
-    }
-
-    .st-key-bottom_bar [data-testid="stTextInput"] input {
-        padding: 8px 10px !important;
-        font-size: 14px !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-    }
-
-    .st-key-bottom_bar button[kind="formSubmit"] {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        font-size: 15px !important;
-    }
-
     .alia-title {
-        font-size: 26px !important;
-        margin-top: 20px !important;
+        font-size: 28px !important;
     }
-
     .alia-subtitle {
-        font-size: 14px !important;
-        margin-bottom: 20px !important;
+        font-size: 15px !important;
+        margin-bottom: 24px !important;
     }
 }
 </style>
-""", unsafe_allow_html=True)
-
+""",
+    unsafe_allow_html=True,
+)
 
 # =========================================================
-# 3. LOAD API KEYS
+# 3. RESILIENT GEMINI API KEY DETECTION
 # =========================================================
 
-API_KEYS = [
-    st.secrets["GEMINI_KEY_1"],
-    st.secrets["GEMINI_KEY_2"],
-    st.secrets["GEMINI_KEY_3"],
-    st.secrets["GEMINI_KEY_4"],
-    st.secrets["GEMINI_KEY_5"],
-]
 
+def load_api_keys() -> list[str]:
+    keys = []
+    # Check common single-key names first
+    for name in ["GEMINI_API_KEY", "GEMINI_KEY"]:
+        val = os.environ.get(name) or (st.secrets.get(name) if hasattr(st, "secrets") else None)
+        if val and str(val).strip():
+            keys.append(str(val).strip())
+
+    # Check multi-key rotation names
+    for i in range(1, 6):
+        name = f"GEMINI_KEY_{i}"
+        val = os.environ.get(name) or (st.secrets.get(name) if hasattr(st, "secrets") else None)
+        if val and str(val).strip() and str(val).strip() not in keys:
+            keys.append(str(val).strip())
+
+    return keys
+
+
+API_KEYS = load_api_keys()
 
 # =========================================================
 # 4. SESSION STATE
@@ -345,7 +301,6 @@ if "pending_image" not in st.session_state:
 
 if "use_search" not in st.session_state:
     st.session_state.use_search = True
-
 
 # =========================================================
 # 5. SYSTEM INSTRUCTION
@@ -385,41 +340,40 @@ Never pretend information is current if you have not verified it.
 Be professional, clear and conversational.
 """
 
+# =========================================================
+# 6. GEMINI CALL HANDLERS WITH KEY ROTATION
+# =========================================================
 
-# =========================================================
-# 6. GEMINI KEY ROTATION (TEXT)
-# =========================================================
+MODEL_NAME = "gemini-2.5-flash"
+
 
 def get_text_response(conversation, tools):
+    if not API_KEYS:
+        raise RuntimeError("NO_API_KEYS_CONFIGURED")
 
     total_keys = len(API_KEYS)
     start_index = st.session_state.current_key_index
     last_error = None
 
     for attempt in range(total_keys):
-
         key_index = (start_index + attempt) % total_keys
         api_key = API_KEYS[key_index]
 
         try:
             client = genai.Client(api_key=api_key)
-
             response_stream = client.models.generate_content_stream(
-                model="gemini-3.5-flash",
+                model=MODEL_NAME,
                 contents=conversation,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    tools=tools
-                )
+                    system_instruction=SYSTEM_INSTRUCTION, tools=tools
+                ),
             )
-
             st.session_state.current_key_index = key_index
             return response_stream
 
         except Exception as error:
             last_error = error
             error_text = str(error).lower()
-
             if (
                 "429" in error_text
                 or "resource_exhausted" in error_text
@@ -427,46 +381,38 @@ def get_text_response(conversation, tools):
                 or "rate limit" in error_text
             ):
                 continue
-
             raise error
 
     raise RuntimeError("ALL_GEMINI_KEYS_EXHAUSTED") from last_error
 
 
-# =========================================================
-# 7. GEMINI KEY ROTATION (IMAGE)
-# =========================================================
-
 def get_image_response(prompt, image, tools):
+    if not API_KEYS:
+        raise RuntimeError("NO_API_KEYS_CONFIGURED")
 
     total_keys = len(API_KEYS)
     start_index = st.session_state.current_key_index
     last_error = None
 
     for attempt in range(total_keys):
-
         key_index = (start_index + attempt) % total_keys
         api_key = API_KEYS[key_index]
 
         try:
             client = genai.Client(api_key=api_key)
-
             response_stream = client.models.generate_content_stream(
-                model="gemini-3.5-flash",
+                model=MODEL_NAME,
                 contents=[prompt, image],
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    tools=tools
-                )
+                    system_instruction=SYSTEM_INSTRUCTION, tools=tools
+                ),
             )
-
             st.session_state.current_key_index = key_index
             return response_stream
 
         except Exception as error:
             last_error = error
             error_text = str(error).lower()
-
             if (
                 "429" in error_text
                 or "resource_exhausted" in error_text
@@ -474,20 +420,26 @@ def get_image_response(prompt, image, tools):
                 or "rate limit" in error_text
             ):
                 continue
-
             raise error
 
     raise RuntimeError("ALL_GEMINI_KEYS_EXHAUSTED") from last_error
 
 
 # =========================================================
-# 8. SIDEBAR
+# 7. SIDEBAR
 # =========================================================
 
 with st.sidebar:
-
-    st.markdown('<div class="sidebar-logo">ALIA AI</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sidebar-subtitle">Intelligent Assistant</div>', unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="sidebar-logo-lockup">
+            <span class="sidebar-logo-badge">A</span>
+            <span class="sidebar-logo">ALIA AI</span>
+        </div>
+        <div class="sidebar-subtitle">Intelligent Assistant</div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     if st.button("＋ New Chat", use_container_width=True):
         st.session_state.messages = []
@@ -499,41 +451,39 @@ with st.sidebar:
     st.caption("ALIA AI")
     st.caption("AI can make mistakes. Verify important information.")
 
-
 # =========================================================
-# 9. WELCOME SCREEN
+# 8. WELCOME SCREEN
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    st.markdown('<div class="alia-title">ALIA AI</div>', unsafe_allow_html=True)
-    st.markdown('<div class="alia-subtitle">How can I help you today?</div>', unsafe_allow_html=True)
-
+    st.markdown(
+        """
+        <div class="welcome-badge">A</div>
+        <div class="alia-title">ALIA AI</div>
+        <div class="alia-subtitle">How can I help you today?</div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 # =========================================================
-# 10. DISPLAY CHAT HISTORY
+# 9. DISPLAY CHAT HISTORY
 # =========================================================
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         if message.get("image") is not None:
-            st.image(message["image"], width=400)
+            st.image(message["image"], use_container_width=True)
         st.markdown(message["content"])
 
-
 # =========================================================
-# 11. CUSTOM BOTTOM BAR
-#     Attach button, text input, and send button all live
-#     as columns INSIDE the same st.form, so they stay on
-#     one row and the submit button is correctly recognized
-#     as being inside the form.
+# 10. CUSTOM BOTTOM BAR
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
 
 with bottom_bar:
-
     if st.session_state.pending_image is not None:
-        badge_col, remove_col = st.columns([0.9, 0.1])
+        badge_col, remove_col = st.columns([0.88, 0.12])
         with badge_col:
             st.markdown(
                 '<div class="pending-image-badge">🖼️ Image attached — will be sent with your next message</div>',
@@ -545,31 +495,29 @@ with bottom_bar:
                 st.rerun()
 
     with st.form(key="chat_form", clear_on_submit=True, border=False):
-
-        attach_col, input_col, send_col = st.columns([0.09, 0.81, 0.10])
+        attach_col, input_col, send_col = st.columns([0.08, 0.84, 0.08])
 
         with attach_col:
             with st.popover("➕", key="attach_menu"):
-                st.markdown('<div class="attach-menu-item">📎 Add photos &amp; files</div>', unsafe_allow_html=True)
-                st.markdown('<div class="attach-menu-subtext">Upload from computer</div>', unsafe_allow_html=True)
-
+                st.markdown(
+                    "**📎 Add photos & files**\n\nUpload PNG, JPG, or JPEG from computer"
+                )
                 popover_file = st.file_uploader(
                     "Upload files",
                     type=["png", "jpg", "jpeg"],
                     label_visibility="collapsed",
                     key="popover_uploader",
                 )
-
                 if popover_file is not None:
                     st.session_state.pending_image = Image.open(popover_file)
 
                 st.divider()
 
-                st.markdown('<div class="attach-menu-item">🌐 Web search</div>', unsafe_allow_html=True)
-                st.markdown('<div class="attach-menu-subtext">Let ALIA AI look up current info</div>', unsafe_allow_html=True)
+                st.markdown(
+                    "**🌐 Web search**\n\nLet ALIA AI look up current info"
+                )
                 st.toggle(
                     "Enable web search",
-                    value=st.session_state.use_search,
                     key="use_search",
                     label_visibility="collapsed",
                 )
@@ -583,89 +531,74 @@ with bottom_bar:
         with send_col:
             submitted = st.form_submit_button(label="➤", use_container_width=True)
 
-
 # =========================================================
-# 12. HANDLE SUBMISSION
+# 11. HANDLE SUBMISSION
 # =========================================================
 
 if submitted and prompt_text and prompt_text.strip():
-
     prompt = prompt_text.strip()
     image_to_show = st.session_state.pending_image
-
-    # -----------------------------------------------------
-    # Save + show user message
-    # -----------------------------------------------------
 
     user_message = {"role": "user", "content": prompt}
     if image_to_show is not None:
         user_message["image"] = image_to_show
 
     st.session_state.messages.append(user_message)
-
-    # Clear the pending image now that it's attached to this message
     st.session_state.pending_image = None
 
     with st.chat_message("user"):
         if image_to_show is not None:
-            st.image(image_to_show, width=400)
+            st.image(image_to_show, use_container_width=True)
         st.markdown(prompt)
 
-    # =====================================================
-    # 13. BUILD CONVERSATION HISTORY
-    # =====================================================
-
     conversation = []
-
     for message in st.session_state.messages:
         role = "model" if message["role"] == "assistant" else message["role"]
         conversation.append(
-            types.Content(
-                role=role,
-                parts=[types.Part(text=message["content"])]
-            )
+            types.Content(role=role, parts=[types.Part(text=message["content"])])
         )
-
-    # =====================================================
-    # 14. TOOLS
-    # =====================================================
 
     tools = []
     if st.session_state.use_search:
         tools.append(types.Tool(google_search=types.GoogleSearch()))
 
-    # =====================================================
-    # 15. GET ALIA AI RESPONSE
-    # =====================================================
-
     with st.chat_message("assistant"):
-
         response_placeholder = st.empty()
         full_response = ""
 
         try:
-            if image_to_show is not None:
-                response_stream = get_image_response(
-                    prompt=prompt, image=image_to_show, tools=tools
+            if not API_KEYS:
+                full_response = (
+                    "⚠️ No Gemini API key found. Please configure `GEMINI_API_KEY` "
+                    "or `GEMINI_KEY_1` in your Streamlit Secrets (`secrets.toml`)."
                 )
+                response_placeholder.markdown(full_response)
             else:
-                response_stream = get_text_response(
-                    conversation=conversation, tools=tools
-                )
+                if image_to_show is not None:
+                    response_stream = get_image_response(
+                        prompt=prompt, image=image_to_show, tools=tools
+                    )
+                else:
+                    response_stream = get_text_response(
+                        conversation=conversation, tools=tools
+                    )
 
-            for chunk in response_stream:
-                if chunk.text:
-                    full_response += chunk.text
-                    response_placeholder.markdown(full_response + "▌")
+                for chunk in response_stream:
+                    if chunk.text:
+                        full_response += chunk.text
+                        response_placeholder.markdown(full_response + "▌")
 
-            response_placeholder.markdown(full_response)
+                response_placeholder.markdown(full_response)
 
         except Exception as error:
             error_text = str(error).lower()
-
             if "all_gemini_keys_exhausted" in error_text:
                 full_response = "ALIA AI is temporarily experiencing high demand.\n\nPlease wait a moment and try again."
-            elif "429" in error_text or "resource_exhausted" in error_text or "quota" in error_text:
+            elif (
+                "429" in error_text
+                or "resource_exhausted" in error_text
+                or "quota" in error_text
+            ):
                 full_response = "ALIA AI is temporarily busy.\n\nPlease try again shortly."
             elif "network" in error_text or "connection" in error_text:
                 full_response = "ALIA AI couldn't connect to the service.\n\nPlease check your internet connection and try again."
@@ -673,11 +606,8 @@ if submitted and prompt_text and prompt_text.strip():
                 full_response = "ALIA AI couldn't complete that request right now.\n\nPlease try again."
 
             response_placeholder.markdown(full_response)
-
-    # =====================================================
-    # 16. SAVE AI RESPONSE
-    # =====================================================
+            with st.expander("Technical details (for troubleshooting)"):
+                st.code(f"{type(error).__name__}: {error}")
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
-
     st.rerun()
