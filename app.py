@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS MATCHING EXACT SCREENSHOT
+# 2. CHATGPT-STYLE CUSTOM CSS (EXACT WHATSAPP REFERENCE 3)
 # =========================================================
 
 st.markdown(
@@ -32,10 +32,13 @@ html, body, [class*="css"], .stApp {
     color: #FFFFFF !important;
 }
 
-/* HIDE DEFAULT STREAMLIT TOP BAR (Share, Star, Edit, GitHub, Deploy) */
+/* HIDE DEFAULT STREAMLIT HEADER & FOOTER */
 header[data-testid="stHeader"],
 [data-testid="stHeader"],
-.stAppHeader {
+.stAppHeader,
+[data-testid="stStatusWidget"],
+footer,
+[data-testid="manage-app-button"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
@@ -43,20 +46,6 @@ header[data-testid="stHeader"],
     padding: 0 !important;
 }
 
-/* HIDE STREAMLIT CLOUD BADGE & OVERLAYS */
-[data-testid="manage-app-button"],
-.viewerBadge_container__1QSob,
-[class*="viewerBadge"],
-[data-testid="stStatusWidget"],
-#manage-app-button,
-footer {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-}
-
-/* HIDE DEFAULT COLLAPSE CONTROL (REPLACED BY OUR HEADER BUTTON) */
 [data-testid="stSidebarCollapsedControl"] {
     display: none !important;
 }
@@ -64,7 +53,7 @@ footer {
 .block-container {
     max-width: 760px;
     padding-top: 0.25rem;
-    padding-bottom: 6rem;
+    padding-bottom: 6.5rem;
 }
 
 [data-testid="stMain"] p,
@@ -76,7 +65,7 @@ footer {
 }
 
 /* =========================================================
-   TOP NAV BAR (IDENTICAL TO REFERENCE SCREENSHOT)
+   TOP NAV BAR (IDENTICAL TO WHATSAPP REFERENCE 3)
    Left: [ ≡ ]  ALIA AI          Right: [ 💬 ]
    ========================================================= */
 
@@ -84,7 +73,7 @@ footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 4px 10px 4px;
+    padding: 8px 4px 12px 4px;
     background-color: #000000 !important;
     width: 100%;
 }
@@ -114,7 +103,7 @@ footer {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease;
 }
 
 .nav-circle-btn:hover {
@@ -141,10 +130,6 @@ footer {
     min-height: 42px;
 }
 
-[data-testid="stSidebar"] .stButton button:hover {
-    background-color: rgba(255, 255, 255, 0.1) !important;
-}
-
 /* CHAT MESSAGES */
 [data-testid="stChatMessage"] {
     background-color: transparent !important;
@@ -159,76 +144,55 @@ footer {
     line-height: 1.7 !important;
 }
 
-[data-testid="stChatMessage"] pre {
-    background-color: #121316 !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 12px !important;
-    padding: 14px !important;
-    font-family: 'JetBrains Mono', monospace !important;
-}
-
-[data-testid="stChatMessage"] code {
-    font-family: 'JetBrains Mono', monospace !important;
-    color: #E2E8F0 !important;
-}
-
 /* =========================================================
-   VERTICAL ACTION SUGGESTIONS (EXACT REFERENCE SCREENSHOT)
-   NO BORDER, NO WHITE BOXES — PURE TRANSPARENT TEXT ROWS
+   ZERO-STATE ACTION SUGGESTIONS (EXACT WHATSAPP REFERENCE 3)
+   PURE TEXT ROWS, ZERO BORDER, ZERO BLACK BOXES
    ========================================================= */
 
-.action-list {
-    margin-top: 36vh;
+.whatsapp-action-list {
+    margin-top: 38vh;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    margin-bottom: 12px;
+    gap: 12px;
+    padding: 0 4px;
 }
 
-.action-list div[data-testid="stButton"] {
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.action-list button,
-.action-list [data-testid="baseButton-secondary"],
-.action-list [data-testid="stBaseButton-secondary"],
-.action-list button[kind="secondary"],
-div.action-list .stButton > button {
+.whatsapp-action-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
     background: transparent !important;
-    background-color: transparent !important;
     border: none !important;
-    border-width: 0 !important;
-    outline: none !important;
-    box-shadow: none !important;
+    padding: 8px 4px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: opacity 0.15s ease;
+}
+
+.whatsapp-action-row:hover {
+    opacity: 0.8;
+}
+
+.whatsapp-action-icon {
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    flex-shrink: 0;
+}
+
+.whatsapp-action-text {
+    font-size: 16px;
+    font-weight: 400;
     color: #FFFFFF !important;
-    text-align: left !important;
-    justify-content: flex-start !important;
-    padding: 10px 12px !important;
-    border-radius: 12px !important;
-    width: 100% !important;
-    min-height: 44px !important;
-    transition: background-color 0.15s ease !important;
-}
-
-.action-list button:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
-    background-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.action-list button p,
-.action-list button span {
-    color: rgba(255, 255, 255, 0.92) !important;
-    font-size: 15px !important;
-    font-weight: 500 !important;
-    margin: 0 !important;
-    text-align: left !important;
+    letter-spacing: -0.01em;
 }
 
 /* =========================================================
-   FLOATING CAPSULE PILL COMPOSER (EXACT REFERENCE SCREENSHOT)
+   FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
    [+] [Ask ALIA AI] [🎙️] [ıll]
-   NEVER ENLARGES, NEVER STACKS, FLOATS 14PX ABOVE BOTTOM
    ========================================================= */
 
 .st-key-bottom_bar {
@@ -243,7 +207,6 @@ div.action-list .stButton > button {
     pointer-events: none !important;
 }
 
-/* Outer Capsule Pill: #212328 with rounded full */
 .st-key-bottom_bar [data-testid="stForm"] {
     pointer-events: auto !important;
     display: flex !important;
@@ -256,18 +219,16 @@ div.action-list .stButton > button {
     background: #212328 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 9999px !important;
-    padding: 4px 6px !important;
+    padding: 4px 10px !important;
     box-sizing: border-box !important;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75) !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8) !important;
 }
 
-/* Prevent internal blocks from overflowing or wrapping */
 .st-key-bottom_bar [data-testid="stVerticalBlock"],
 .st-key-bottom_bar [data-testid="stForm"] > div {
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
-    gap: 0 !important;
 }
 
 .st-key-bottom_bar [data-testid="stHorizontalBlock"] {
@@ -277,26 +238,22 @@ div.action-list .stButton > button {
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    gap: 2px !important;
+    gap: 6px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
-/* SLOT 1: Far Left "+" attach button */
+/* SLOT 1: Plus Attachment Button */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
     flex: 0 0 36px !important;
     width: 36px !important;
     min-width: 36px !important;
     max-width: 36px !important;
     padding: 0 !important;
-    margin: 0 !important;
 }
 
-.st-key-attach_menu button,
-.st-key-attach_menu [data-testid="baseButton-secondary"],
-.st-key-attach_menu [data-testid="stBaseButton-secondary"] {
+.st-key-attach_menu button {
     background: transparent !important;
-    background-color: transparent !important;
     color: #94A3B8 !important;
     border: none !important;
     border-radius: 50% !important;
@@ -307,115 +264,57 @@ div.action-list .stButton > button {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    box-shadow: none !important;
-    font-size: 21px !important;
+    font-size: 22px !important;
     font-weight: 300 !important;
-    line-height: 1 !important;
 }
 
-.st-key-attach_menu button:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
-    color: #FFFFFF !important;
-}
-
-/* HIDE POPOVER CHEVRON DOWN SVG ("+ v" -> "+") */
-.st-key-attach_menu button svg,
-[data-testid="stPopover"] button svg,
-[data-testid="stPopoverButton"] svg {
+.st-key-attach_menu button svg {
     display: none !important;
 }
 
-/* SLOT 2: Center Text Input (flexible) */
+/* SLOT 2: Text Input (Expansive width) */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
     flex: 1 1 auto !important;
     width: 1% !important;
     min-width: 0 !important;
     padding: 0 4px !important;
-    margin: 0 !important;
 }
 
 .st-key-bottom_bar [data-testid="stTextInput"],
-.st-key-bottom_bar [data-testid="stTextInput"] > div,
-.st-key-bottom_bar [data-testid="stTextInputRootElement"],
-.st-key-bottom_bar [data-baseweb="base-input"],
 .st-key-bottom_bar [data-baseweb="input"] {
     background: transparent !important;
-    background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
     width: 100% !important;
-    min-width: 0 !important;
 }
 
 .st-key-bottom_bar input[type="text"] {
     background: transparent !important;
-    background-color: transparent !important;
     color: #FFFFFF !important;
     border: none !important;
-    font-size: 15px !important;
-    padding: 6px 4px !important;
+    font-size: 15.5px !important;
+    padding: 6px 2px !important;
     width: 100% !important;
-    min-width: 0 !important;
     outline: none !important;
 }
 
 .st-key-bottom_bar input[type="text"]::placeholder {
-    color: #6B7280 !important;
+    color: rgba(255, 255, 255, 0.45) !important;
 }
 
 /* SLOT 3: Microphone Button */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
-    flex: 0 0 34px !important;
-    width: 34px !important;
-    min-width: 34px !important;
-    max-width: 34px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-
-.st-key-btn_mic button,
-.st-key-btn_mic [data-testid="baseButton-secondaryFormSubmit"],
-.st-key-btn_mic [data-testid="stBaseButton-secondaryFormSubmit"] {
-    background: transparent !important;
-    background-color: transparent !important;
-    color: #94A3B8 !important;
-    border: none !important;
-    border-radius: 50% !important;
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    box-shadow: none !important;
-    font-size: 16px !important;
-    transition: transform 0.15s ease, color 0.15s ease !important;
-}
-
-.st-key-btn_mic button:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
-    color: #FFFFFF !important;
-}
-
-/* SLOT 4: Blue Circular Soundwave Button */
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
     flex: 0 0 36px !important;
     width: 36px !important;
     min-width: 36px !important;
     max-width: 36px !important;
     padding: 0 !important;
-    margin: 0 !important;
 }
 
-.st-key-btn_send button,
-.st-key-btn_send [data-testid="baseButton-secondaryFormSubmit"],
-.st-key-btn_send [data-testid="stBaseButton-secondaryFormSubmit"] {
-    background-color: #2563EB !important;
-    background: #2563EB !important;
-    color: #FFFFFF !important;
+.st-key-btn_mic button {
+    background: transparent !important;
+    color: #94A3B8 !important;
     border: none !important;
     border-radius: 50% !important;
     width: 36px !important;
@@ -425,14 +324,41 @@ div.action-list .stButton > button {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+    font-size: 17px !important;
     cursor: pointer !important;
-    box-shadow: none !important;
-    transition: background-color 0.15s ease !important;
+}
+
+.st-key-btn_mic button:hover {
+    color: #FFFFFF !important;
+}
+
+/* SLOT 4: Blue Soundwave Button */
+.st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    padding: 0 !important;
+}
+
+.st-key-btn_send button {
+    background-color: #2563EB !important;
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 50% !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
 }
 
 .st-key-btn_send button:hover {
     background-color: #3B82F6 !important;
-    background: #3B82F6 !important;
 }
 
 .st-key-btn_send button p,
@@ -441,66 +367,19 @@ div.action-list .stButton > button {
     font-size: 14px !important;
     font-weight: 700 !important;
     margin: 0 !important;
-    line-height: 1 !important;
 }
 
-/* UNIVERSAL MOBILE LOCK: NON-STACKING COMPACT ROW */
-@media (max-width: 900px), (max-width: 640px), (max-width: 480px), (max-width: 380px) {
+@media (max-width: 640px) {
     .st-key-bottom_bar {
-        padding-left: 8px !important;
-        padding-right: 8px !important;
-        bottom: 12px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        bottom: 10px !important;
     }
     .st-key-bottom_bar [data-testid="stForm"] {
-        padding: 3px 6px !important;
-        border-radius: 9999px !important;
-    }
-    .st-key-bottom_bar [data-testid="stHorizontalBlock"] {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 2px !important;
-    }
-    .st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
-        flex: 0 0 32px !important;
-        width: 32px !important;
-        min-width: 32px !important;
-    }
-    .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
-        flex: 1 1 auto !important;
-        width: 1% !important;
-        min-width: 0 !important;
-    }
-    .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
-        flex: 0 0 32px !important;
-        width: 32px !important;
-        min-width: 32px !important;
-    }
-    .st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
-        flex: 0 0 34px !important;
-        width: 34px !important;
-        min-width: 34px !important;
-    }
-    .st-key-attach_menu button {
-        width: 32px !important;
-        height: 32px !important;
-        min-width: 32px !important;
-    }
-    .st-key-btn_mic button {
-        width: 32px !important;
-        height: 32px !important;
-        min-width: 32px !important;
-    }
-    .st-key-btn_send button {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
+        padding: 3px 8px !important;
     }
 }
 
-/* Attached Image Badge */
 .pending-image-badge {
     display: inline-flex;
     align-items: center;
@@ -702,7 +581,6 @@ with st.sidebar:
 
 # =========================================================
 # 7. TOP BAR: [ ≡ ]  ALIA AI                      [ 💬 ]
-# EXACT REPLICA OF THE CHATGPT MOBILE INTERFACE IN IMAGE 2
 # =========================================================
 
 st.markdown(
@@ -731,44 +609,44 @@ st.markdown(
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE: 3 EXACT VERTICAL ACTION SUGGESTIONS
-# NO BORDERS, NO BOXES — EXACT REPLICA OF IMAGE 2
+# 8. WELCOME ZERO-STATE: PURE TEXT ROWS (EXACT WHATSAPP REFERENCE 3)
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    st.markdown('<div class="action-list">', unsafe_allow_html=True)
-
-    if st.button(
-        "🖼️  Create an image or sticker",
-        key="btn_img_action",
-        use_container_width=True,
-    ):
-        st.session_state.starter_selected = (
-            "Create a vivid, creative visual concept description for an artistic sticker design."
-        )
-        st.rerun()
-
-    if st.button(
-        "✏️  Write or edit",
-        key="btn_write_action",
-        use_container_width=True,
-    ):
-        st.session_state.starter_selected = (
-            "Help me write and refine a crisp, engaging introduction for a technology article."
-        )
-        st.rerun()
-
-    if st.button(
-        "⟨ ⟩  Code review or debug",
-        key="btn_code_action",
-        use_container_width=True,
-    ):
-        st.session_state.starter_selected = (
-            "What are best practices for building real-time streaming APIs with clean error handling?"
-        )
-        st.rerun()
-
-    st.markdown("</div>", unsafe_allow_html=True)
+    components.html(
+        """
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;background:transparent;padding:0 4px;margin-top:34vh;">
+            <div onclick="selectPrompt('Create a vivid, creative visual concept description for an artistic sticker design.')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
+                <span style="font-size:20px;width:28px;text-align:center;">🖼️</span>
+                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Create an image or sticker</span>
+            </div>
+            <div onclick="selectPrompt('Help me write and refine a crisp, engaging introduction for a technology article.')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
+                <span style="font-size:20px;width:28px;text-align:center;">✏️</span>
+                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Write or edit</span>
+            </div>
+            <div onclick="selectPrompt('What are best practices for building real-time streaming APIs with clean error handling?')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
+                <span style="font-size:20px;width:28px;text-align:center;">⟨ ⟩</span>
+                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Code review or debug</span>
+            </div>
+        </div>
+        <script>
+        function selectPrompt(text) {
+            try {
+                const parentDoc = window.parent.document;
+                const inputEl = parentDoc.querySelector('.st-key-bottom_bar input[type="text"]');
+                if (inputEl) {
+                    inputEl.value = text;
+                    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    const sendBtn = parentDoc.querySelector('.st-key-btn_send button');
+                    if (sendBtn) sendBtn.click();
+                }
+            } catch(e) {}
+        }
+        </script>
+        """,
+        height=180,
+    )
 
 # =========================================================
 # 9. DISPLAY CHAT HISTORY & READ-ALOUD CONTROLS
@@ -825,7 +703,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. FLOATING CHATGPT CAPSULE PILL COMPOSER (EXACT IMAGE 2)
+# 10. FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
 # [+] [Ask ALIA AI] [🎙️] [ıll]
 # =========================================================
 
@@ -844,7 +722,6 @@ with bottom_bar:
                 st.session_state.pending_image = None
                 st.rerun()
 
-    # Capsule Pill Form: [+] [Ask ALIA AI] [🎙️] [ıll]
     with st.form(key="chat_form", clear_on_submit=True, border=False):
         attach_col, input_col, mic_col, send_col = st.columns([0.08, 0.74, 0.08, 0.10])
 
@@ -861,7 +738,6 @@ with bottom_bar:
                     st.session_state.pending_image = Image.open(popover_file)
 
                 st.divider()
-
                 st.markdown("**Web search**")
                 st.toggle(
                     "Enable search",
@@ -886,7 +762,6 @@ with bottom_bar:
             )
 
         with send_col:
-            # Blue circular soundwave button
             send_clicked = st.form_submit_button(
                 "ıll",
                 key="btn_send",
@@ -903,7 +778,6 @@ with bottom_bar:
                 const parentDoc = window.parent.document;
                 if (!parentDoc) return;
 
-                // Wire hamburger button to Streamlit's sidebar collapse toggle
                 const hamburgerBtn = parentDoc.getElementById('hamburger-menu-btn');
                 if (hamburgerBtn && !hamburgerBtn._wired) {
                     hamburgerBtn._wired = true;
@@ -916,7 +790,6 @@ with bottom_bar:
                     };
                 }
 
-                // Wire New Chat top button to sidebar's New Chat
                 const newChatTopBtn = parentDoc.getElementById('new-chat-top-btn');
                 if (newChatTopBtn && !newChatTopBtn._wired) {
                     newChatTopBtn._wired = true;
@@ -932,7 +805,6 @@ with bottom_bar:
                     };
                 }
 
-                // Wire Mic Button to Web Speech API
                 const micSubmitBtn = parentDoc.querySelector('.st-key-btn_mic button');
                 const inputEl = parentDoc.querySelector('.st-key-bottom_bar input[type="text"]');
                 if (micSubmitBtn && inputEl && !micSubmitBtn._dictateWired) {
@@ -941,7 +813,6 @@ with bottom_bar:
                     let isListening = false;
 
                     micSubmitBtn.onclick = (e) => {
-                        // Intercept submit to perform speech dictation into input field
                         e.preventDefault();
                         e.stopPropagation();
 
