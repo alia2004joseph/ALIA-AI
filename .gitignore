@@ -1,12 +1,19 @@
-# Node / Vite
-node_modules/
-dist/
-build/
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Streamlit secrets — NEVER COMMIT API KEYS
+.streamlit/secrets.toml
 
 # Local environment files
 .env
 .env.*
-!.env.example
 
 # Editor / OS files
 .vscode/
