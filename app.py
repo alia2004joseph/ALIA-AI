@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS WITH BULLETPROOF MOBILE FIXES
+# 2. CHATGPT-STYLE CUSTOM CSS MATCHING EXACT SCREENSHOT
 # =========================================================
 
 st.markdown(
@@ -32,10 +32,39 @@ html, body, [class*="css"], .stApp {
     color: #FFFFFF !important;
 }
 
+/* HIDE DEFAULT STREAMLIT TOP BAR (Share, Star, Edit, GitHub, Deploy) */
+header[data-testid="stHeader"],
+[data-testid="stHeader"],
+.stAppHeader {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* HIDE STREAMLIT CLOUD BADGE & OVERLAYS */
+[data-testid="manage-app-button"],
+.viewerBadge_container__1QSob,
+[class*="viewerBadge"],
+[data-testid="stStatusWidget"],
+#manage-app-button,
+footer {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* HIDE DEFAULT COLLAPSE CONTROL (REPLACED BY OUR HEADER BUTTON) */
+[data-testid="stSidebarCollapsedControl"] {
+    display: none !important;
+}
+
 .block-container {
     max-width: 760px;
-    padding-top: 0.5rem;
-    padding-bottom: 5.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 6rem;
 }
 
 [data-testid="stMain"] p,
@@ -46,20 +75,51 @@ html, body, [class*="css"], .stApp {
     color: #FFFFFF !important;
 }
 
-/* TOP LEFT BRANDING (ALIA AI) */
-.top-header {
+/* =========================================================
+   TOP NAV BAR (IDENTICAL TO REFERENCE SCREENSHOT)
+   Left: [ ≡ ]  ALIA AI          Right: [ 💬 ]
+   ========================================================= */
+
+.top-nav-bar {
     display: flex;
     align-items: center;
-    padding-left: 2.75rem;
-    padding-top: 0.25rem;
-    padding-bottom: 0.5rem;
+    justify-content: space-between;
+    padding: 6px 4px 10px 4px;
+    background-color: #000000 !important;
+    width: 100%;
 }
 
-.top-brand {
-    font-size: 20px;
+.top-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.top-nav-title {
+    font-size: 19px;
     font-weight: 700;
     color: #FFFFFF !important;
     letter-spacing: -0.02em;
+    user-select: none;
+}
+
+.nav-circle-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #1F2024;
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-circle-btn:hover {
+    background-color: #2A2B30;
+    color: #FFFFFF;
 }
 
 /* SIDEBAR DRAWER */
@@ -114,50 +174,51 @@ html, body, [class*="css"], .stApp {
 
 /* =========================================================
    VERTICAL ACTION SUGGESTIONS (EXACT REFERENCE SCREENSHOT)
-   NO WHITE RECTANGLES — PURE TRANSPARENT TEXT ROWS
+   NO BORDER, NO WHITE BOXES — PURE TRANSPARENT TEXT ROWS
    ========================================================= */
 
 .action-list {
-    margin-top: 42vh;
+    margin-top: 36vh;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     margin-bottom: 12px;
 }
 
-.action-list .stButton,
-.action-list div[data-testid="stVerticalBlock"] > div {
-    background: transparent !important;
+.action-list div[data-testid="stButton"] {
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
-.action-list .stButton button,
+.action-list button,
+.action-list [data-testid="baseButton-secondary"],
+.action-list [data-testid="stBaseButton-secondary"],
 .action-list button[kind="secondary"],
-.action-list button[data-testid="baseButton-secondary"],
-.action-list button[data-testid="stBaseButton-secondary"] {
-    background-color: transparent !important;
+div.action-list .stButton > button {
     background: transparent !important;
+    background-color: transparent !important;
     border: none !important;
+    border-width: 0 !important;
+    outline: none !important;
     box-shadow: none !important;
     color: #FFFFFF !important;
     text-align: left !important;
-    padding: 8px 12px !important;
-    min-height: 38px !important;
-    height: auto !important;
-    display: flex !important;
-    align-items: center !important;
     justify-content: flex-start !important;
-    transition: background 0.15s ease !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    transition: background-color 0.15s ease !important;
 }
 
-.action-list .stButton button:hover,
-.action-list button[kind="secondary"]:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
-    background: rgba(255, 255, 255, 0.08) !important;
+.action-list button:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 .action-list button p,
 .action-list button span {
-    color: rgba(255, 255, 255, 0.9) !important;
+    color: rgba(255, 255, 255, 0.92) !important;
     font-size: 15px !important;
     font-weight: 500 !important;
     margin: 0 !important;
@@ -165,22 +226,26 @@ html, body, [class*="css"], .stApp {
 }
 
 /* =========================================================
-   SIGNATURE CHATGPT CAPSULE PILL COMPOSER (MOBILE-LOCKED)
-   NEVER ENLARGES OR VERTICALLY STACKS ON PHONES
+   FLOATING CAPSULE PILL COMPOSER (EXACT REFERENCE SCREENSHOT)
+   [+] [Ask ALIA AI] [🎙️] [ıll]
+   NEVER ENLARGES, NEVER STACKS, FLOATS 14PX ABOVE BOTTOM
    ========================================================= */
 
 .st-key-bottom_bar {
     position: fixed !important;
-    bottom: 0 !important;
+    bottom: 14px !important;
     left: 0 !important;
     right: 0 !important;
-    z-index: 999 !important;
-    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 30%, #000000 100%) !important;
-    padding: 8px 16px 18px 16px !important;
+    z-index: 9999 !important;
+    background: transparent !important;
+    padding: 0 12px !important;
+    margin-bottom: env(safe-area-inset-bottom, 8px) !important;
+    pointer-events: none !important;
 }
 
-/* Outer Capsule Pill: #212328 with rounded-[32px] */
+/* Outer Capsule Pill: #212328 with rounded full */
 .st-key-bottom_bar [data-testid="stForm"] {
+    pointer-events: auto !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -190,28 +255,34 @@ html, body, [class*="css"], .stApp {
     background-color: #212328 !important;
     background: #212328 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 32px !important;
-    padding: 4px 8px !important;
+    border-radius: 9999px !important;
+    padding: 4px 6px !important;
     box-sizing: border-box !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75) !important;
 }
 
-/* Force horizontal row on ALL screens, preventing mobile column stacking */
-.st-key-bottom_bar [data-testid="stHorizontalBlock"],
-.st-key-bottom_bar [data-testid="stForm"] [data-testid="stHorizontalBlock"] {
+/* Prevent internal blocks from overflowing or wrapping */
+.st-key-bottom_bar [data-testid="stVerticalBlock"],
+.st-key-bottom_bar [data-testid="stForm"] > div {
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+}
+
+.st-key-bottom_bar [data-testid="stHorizontalBlock"] {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    max-width: 100% !important;
-    gap: 4px !important;
+    gap: 2px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
-/* Column 1: "+" Attach popover */
+/* SLOT 1: Far Left "+" attach button */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
     flex: 0 0 36px !important;
     width: 36px !important;
@@ -224,9 +295,9 @@ html, body, [class*="css"], .stApp {
 .st-key-attach_menu button,
 .st-key-attach_menu [data-testid="baseButton-secondary"],
 .st-key-attach_menu [data-testid="stBaseButton-secondary"] {
-    background-color: transparent !important;
     background: transparent !important;
-    color: rgba(255, 255, 255, 0.75) !important;
+    background-color: transparent !important;
+    color: #94A3B8 !important;
     border: none !important;
     border-radius: 50% !important;
     width: 36px !important;
@@ -237,24 +308,24 @@ html, body, [class*="css"], .stApp {
     align-items: center !important;
     justify-content: center !important;
     box-shadow: none !important;
+    font-size: 21px !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
 }
 
 .st-key-attach_menu button:hover {
-    background-color: rgba(255, 255, 255, 0.1) !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #FFFFFF !important;
 }
 
-.st-key-attach_menu button svg {
+/* HIDE POPOVER CHEVRON DOWN SVG ("+ v" -> "+") */
+.st-key-attach_menu button svg,
+[data-testid="stPopover"] button svg,
+[data-testid="stPopoverButton"] svg {
     display: none !important;
 }
 
-.st-key-attach_menu button p {
-    font-size: 20px !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    color: rgba(255, 255, 255, 0.85) !important;
-}
-
-/* Column 2: Text input (fills horizontal space) */
+/* SLOT 2: Center Text Input (flexible) */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
     flex: 1 1 auto !important;
     width: 1% !important;
@@ -268,28 +339,69 @@ html, body, [class*="css"], .stApp {
 .st-key-bottom_bar [data-testid="stTextInputRootElement"],
 .st-key-bottom_bar [data-baseweb="base-input"],
 .st-key-bottom_bar [data-baseweb="input"] {
-    background-color: transparent !important;
     background: transparent !important;
+    background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
 }
 
 .st-key-bottom_bar input[type="text"] {
-    background-color: transparent !important;
     background: transparent !important;
+    background-color: transparent !important;
     color: #FFFFFF !important;
     border: none !important;
     font-size: 15px !important;
-    padding: 8px 6px !important;
+    padding: 6px 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    outline: none !important;
 }
 
 .st-key-bottom_bar input[type="text"]::placeholder {
-    color: rgba(255, 255, 255, 0.45) !important;
+    color: #6B7280 !important;
 }
 
-/* Column 3: Blue circular soundwave button */
+/* SLOT 3: Microphone Button */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.st-key-btn_mic button,
+.st-key-btn_mic [data-testid="baseButton-secondaryFormSubmit"],
+.st-key-btn_mic [data-testid="stBaseButton-secondaryFormSubmit"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #94A3B8 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    transition: transform 0.15s ease, color 0.15s ease !important;
+}
+
+.st-key-btn_mic button:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #FFFFFF !important;
+}
+
+/* SLOT 4: Blue Circular Soundwave Button */
+.st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
     flex: 0 0 36px !important;
     width: 36px !important;
     min-width: 36px !important;
@@ -298,9 +410,9 @@ html, body, [class*="css"], .stApp {
     margin: 0 !important;
 }
 
-.st-key-bottom_bar button[kind="formSubmit"],
-.st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"],
-.st-key-bottom_bar button[data-testid="stBaseButton-secondaryFormSubmit"] {
+.st-key-btn_send button,
+.st-key-btn_send [data-testid="baseButton-secondaryFormSubmit"],
+.st-key-btn_send [data-testid="stBaseButton-secondaryFormSubmit"] {
     background-color: #2563EB !important;
     background: #2563EB !important;
     color: #FFFFFF !important;
@@ -315,13 +427,16 @@ html, body, [class*="css"], .stApp {
     justify-content: center !important;
     cursor: pointer !important;
     box-shadow: none !important;
+    transition: background-color 0.15s ease !important;
 }
 
-.st-key-bottom_bar button[kind="formSubmit"]:hover {
+.st-key-btn_send button:hover {
     background-color: #3B82F6 !important;
+    background: #3B82F6 !important;
 }
 
-.st-key-bottom_bar button[kind="formSubmit"] p {
+.st-key-btn_send button p,
+.st-key-btn_send button span {
     color: #FFFFFF !important;
     font-size: 14px !important;
     font-weight: 700 !important;
@@ -329,27 +444,29 @@ html, body, [class*="css"], .stApp {
     line-height: 1 !important;
 }
 
-/* CRITICAL: FORCE NO-WRAP ACROSS ALL MOBILE BREAKPOINTS */
-@media (max-width: 900px), (max-width: 640px), (max-width: 480px) {
+/* UNIVERSAL MOBILE LOCK: NON-STACKING COMPACT ROW */
+@media (max-width: 900px), (max-width: 640px), (max-width: 480px), (max-width: 380px) {
     .st-key-bottom_bar {
         padding-left: 8px !important;
         padding-right: 8px !important;
-        padding-bottom: 12px !important;
+        bottom: 12px !important;
     }
     .st-key-bottom_bar [data-testid="stForm"] {
         padding: 3px 6px !important;
-        border-radius: 28px !important;
+        border-radius: 9999px !important;
     }
     .st-key-bottom_bar [data-testid="stHorizontalBlock"] {
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
+        justify-content: space-between !important;
+        gap: 2px !important;
     }
     .st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
-        flex: 0 0 34px !important;
-        width: 34px !important;
-        min-width: 34px !important;
+        flex: 0 0 32px !important;
+        width: 32px !important;
+        min-width: 32px !important;
     }
     .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
         flex: 1 1 auto !important;
@@ -357,23 +474,33 @@ html, body, [class*="css"], .stApp {
         min-width: 0 !important;
     }
     .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
+        flex: 0 0 32px !important;
+        width: 32px !important;
+        min-width: 32px !important;
+    }
+    .st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
         flex: 0 0 34px !important;
         width: 34px !important;
         min-width: 34px !important;
     }
     .st-key-attach_menu button {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
     }
-    .st-key-bottom_bar button[kind="formSubmit"] {
+    .st-key-btn_mic button {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+    }
+    .st-key-btn_send button {
         width: 34px !important;
         height: 34px !important;
         min-width: 34px !important;
     }
 }
 
-/* Pending image badge */
+/* Attached Image Badge */
 .pending-image-badge {
     display: inline-flex;
     align-items: center;
@@ -385,10 +512,6 @@ html, body, [class*="css"], .stApp {
     color: rgba(255, 255, 255, 0.8) !important;
     margin-bottom: 6px;
 }
-
-#MainMenu { visibility: hidden; }
-footer { visibility: hidden; }
-header { background: transparent !important; }
 </style>
 """,
     unsafe_allow_html=True,
@@ -560,14 +683,14 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 6. SIDEBAR
+# 6. SIDEBAR DRAWER
 # =========================================================
 
 with st.sidebar:
     st.markdown('<div class="top-brand">ALIA AI</div>', unsafe_allow_html=True)
     st.caption("Intelligent Assistant")
 
-    if st.button("＋ New Chat", use_container_width=True):
+    if st.button("＋ New Chat", use_container_width=True, key="sidebar_new_chat"):
         st.session_state.messages = []
         st.session_state.pending_image = None
         st.session_state.starter_selected = None
@@ -578,20 +701,38 @@ with st.sidebar:
     st.caption("AI can make mistakes. Verify important information.")
 
 # =========================================================
-# 7. TOP BAR: "ALIA AI" IN TOP LEFT CORNER
+# 7. TOP BAR: [ ≡ ]  ALIA AI                      [ 💬 ]
+# EXACT REPLICA OF THE CHATGPT MOBILE INTERFACE IN IMAGE 2
 # =========================================================
 
 st.markdown(
     """
-    <div class="top-header">
-        <div class="top-brand">ALIA AI</div>
+    <div class="top-nav-bar">
+        <div class="top-nav-left">
+            <button id="hamburger-menu-btn" class="nav-circle-btn" title="Open sidebar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <span class="top-nav-title">ALIA AI</span>
+        </div>
+        <div class="top-nav-right">
+            <button id="new-chat-top-btn" class="nav-circle-btn" title="New chat">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </button>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE: EXACT CHATGPT VERTICAL SUGGESTIONS
+# 8. WELCOME ZERO-STATE: 3 EXACT VERTICAL ACTION SUGGESTIONS
+# NO BORDERS, NO BOXES — EXACT REPLICA OF IMAGE 2
 # =========================================================
 
 if len(st.session_state.messages) == 0:
@@ -614,6 +755,16 @@ if len(st.session_state.messages) == 0:
     ):
         st.session_state.starter_selected = (
             "Help me write and refine a crisp, engaging introduction for a technology article."
+        )
+        st.rerun()
+
+    if st.button(
+        "⟨ ⟩  Code review or debug",
+        key="btn_code_action",
+        use_container_width=True,
+    ):
+        st.session_state.starter_selected = (
+            "What are best practices for building real-time streaming APIs with clean error handling?"
         )
         st.rerun()
 
@@ -674,7 +825,8 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. FLOATING CHATGPT CAPSULE PILL COMPOSER (MOBILE-LOCKED)
+# 10. FLOATING CHATGPT CAPSULE PILL COMPOSER (EXACT IMAGE 2)
+# [+] [Ask ALIA AI] [🎙️] [ıll]
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -692,9 +844,9 @@ with bottom_bar:
                 st.session_state.pending_image = None
                 st.rerun()
 
-    # Capsule Pill Form: [+] [Ask ALIA AI] [ıll]
+    # Capsule Pill Form: [+] [Ask ALIA AI] [🎙️] [ıll]
     with st.form(key="chat_form", clear_on_submit=True, border=False):
-        attach_col, input_col, send_col = st.columns([0.08, 0.84, 0.08])
+        attach_col, input_col, mic_col, send_col = st.columns([0.08, 0.74, 0.08, 0.10])
 
         with attach_col:
             with st.popover("+", key="attach_menu"):
@@ -722,91 +874,134 @@ with bottom_bar:
                 "Ask ALIA AI",
                 placeholder="Ask ALIA AI",
                 label_visibility="collapsed",
+                key="chat_user_input",
+            )
+
+        with mic_col:
+            mic_clicked = st.form_submit_button(
+                "🎙️",
+                key="btn_mic",
+                help="Voice dictation",
+                use_container_width=True,
             )
 
         with send_col:
             # Blue circular soundwave button
-            submitted = st.form_submit_button(label="ıll", use_container_width=True)
+            send_clicked = st.form_submit_button(
+                "ıll",
+                key="btn_send",
+                help="Send message",
+                use_container_width=True,
+            )
 
-    # Mount inline microphone directly inside the input pill without taking layout space
+    # JavaScript Interactivity: Wire top buttons & live microphone dictation
     components.html(
         """
         <script>
-        function mountInlineMic() {
+        function initAliaInteractivity() {
             try {
                 const parentDoc = window.parent.document;
-                const inputWrap = parentDoc.querySelector('.st-key-bottom_bar [data-baseweb="input"]');
-                if (!inputWrap || inputWrap.querySelector('#alia-pill-mic')) return;
+                if (!parentDoc) return;
 
-                const micBtn = parentDoc.createElement('button');
-                micBtn.id = 'alia-pill-mic';
-                micBtn.type = 'button';
-                micBtn.innerHTML = '🎙️';
-                micBtn.title = 'Voice dictation';
-                micBtn.style.cssText = 'background:transparent;border:none;cursor:pointer;padding:2px 8px;font-size:15px;color:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;outline:none;flex-shrink:0;';
-
-                let recognition = null;
-                let isListening = false;
-
-                micBtn.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
-                    if (!SpeechRec) {
-                        alert('Voice dictation is supported in Chrome, Edge, and Safari.');
-                        return;
-                    }
-                    if (isListening) {
-                        recognition.stop();
-                        isListening = false;
-                        micBtn.style.color = 'rgba(255,255,255,0.7)';
-                        micBtn.style.transform = 'scale(1)';
-                        return;
-                    }
-                    recognition = new SpeechRec();
-                    recognition.continuous = false;
-                    recognition.interimResults = true;
-                    recognition.lang = 'en-US';
-
-                    recognition.onstart = () => {
-                        isListening = true;
-                        micBtn.style.color = '#60A5FA';
-                        micBtn.style.transform = 'scale(1.2)';
+                // Wire hamburger button to Streamlit's sidebar collapse toggle
+                const hamburgerBtn = parentDoc.getElementById('hamburger-menu-btn');
+                if (hamburgerBtn && !hamburgerBtn._wired) {
+                    hamburgerBtn._wired = true;
+                    hamburgerBtn.onclick = (e) => {
+                        e.preventDefault();
+                        const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
+                                            parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
+                                            parentDoc.querySelector('button[kind="header"]');
+                        if (collapseBtn) collapseBtn.click();
                     };
+                }
 
-                    recognition.onresult = (ev) => {
-                        let transcript = '';
-                        for (let i = ev.resultIndex; i < ev.results.length; ++i) {
-                            transcript += ev.results[i][0].transcript;
-                        }
-                        const inputEl = inputWrap.querySelector('input');
-                        if (inputEl && transcript) {
-                            inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
-                            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-                            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                // Wire New Chat top button to sidebar's New Chat
+                const newChatTopBtn = parentDoc.getElementById('new-chat-top-btn');
+                if (newChatTopBtn && !newChatTopBtn._wired) {
+                    newChatTopBtn._wired = true;
+                    newChatTopBtn.onclick = (e) => {
+                        e.preventDefault();
+                        const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
+                                                parentDoc.querySelector('[data-testid="stSidebar"] button');
+                        if (newChatSidebar) {
+                            newChatSidebar.click();
+                        } else {
+                            window.parent.location.reload();
                         }
                     };
+                }
 
-                    recognition.onend = () => {
-                        isListening = false;
-                        micBtn.style.color = 'rgba(255,255,255,0.7)';
-                        micBtn.style.transform = 'scale(1)';
+                // Wire Mic Button to Web Speech API
+                const micSubmitBtn = parentDoc.querySelector('.st-key-btn_mic button');
+                const inputEl = parentDoc.querySelector('.st-key-bottom_bar input[type="text"]');
+                if (micSubmitBtn && inputEl && !micSubmitBtn._dictateWired) {
+                    micSubmitBtn._dictateWired = true;
+                    let recognition = null;
+                    let isListening = false;
+
+                    micSubmitBtn.onclick = (e) => {
+                        // Intercept submit to perform speech dictation into input field
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
+                        if (!SpeechRec) {
+                            alert('Voice dictation is supported in Chrome, Edge, and Safari.');
+                            return;
+                        }
+
+                        if (isListening) {
+                            if (recognition) recognition.stop();
+                            isListening = false;
+                            micSubmitBtn.style.color = '#94A3B8';
+                            micSubmitBtn.style.transform = 'scale(1)';
+                            return;
+                        }
+
+                        recognition = new SpeechRec();
+                        recognition.continuous = false;
+                        recognition.interimResults = true;
+                        recognition.lang = 'en-US';
+
+                        recognition.onstart = () => {
+                            isListening = true;
+                            micSubmitBtn.style.color = '#60A5FA';
+                            micSubmitBtn.style.transform = 'scale(1.2)';
+                        };
+
+                        recognition.onresult = (ev) => {
+                            let transcript = '';
+                            for (let i = ev.resultIndex; i < ev.results.length; ++i) {
+                                transcript += ev.results[i][0].transcript;
+                            }
+                            if (transcript) {
+                                inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
+                                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                        };
+
+                        recognition.onend = () => {
+                            isListening = false;
+                            micSubmitBtn.style.color = '#94A3B8';
+                            micSubmitBtn.style.transform = 'scale(1)';
+                        };
+
+                        recognition.onerror = () => {
+                            isListening = false;
+                            micSubmitBtn.style.color = '#94A3B8';
+                            micSubmitBtn.style.transform = 'scale(1)';
+                        };
+
+                        recognition.start();
                     };
-
-                    recognition.onerror = () => {
-                        isListening = false;
-                        micBtn.style.color = 'rgba(255,255,255,0.7)';
-                        micBtn.style.transform = 'scale(1)';
-                    };
-
-                    recognition.start();
-                };
-
-                inputWrap.appendChild(micBtn);
-            } catch(e) {}
+                }
+            } catch (err) {}
         }
-        setTimeout(mountInlineMic, 200);
-        setInterval(mountInlineMic, 800);
+
+        setTimeout(initAliaInteractivity, 200);
+        setInterval(initAliaInteractivity, 700);
         </script>
         """,
         height=0,
@@ -821,7 +1016,7 @@ final_prompt = None
 if st.session_state.starter_selected:
     final_prompt = st.session_state.starter_selected
     st.session_state.starter_selected = None
-elif submitted and prompt_text and prompt_text.strip():
+elif (send_clicked or mic_clicked) and prompt_text and prompt_text.strip():
     final_prompt = prompt_text.strip()
 
 if final_prompt:
