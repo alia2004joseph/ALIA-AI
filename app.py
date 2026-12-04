@@ -13,11 +13,11 @@ st.set_page_config(
     page_title="ALIA AI",
     page_icon="A",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # =========================================================
-# 2. BULLETPROOF CUSTOM CSS — SLATE & COBALT THEME
+# 2. PURE DARK CHATGPT-STYLE CUSTOM CSS
 # =========================================================
 
 st.markdown(
@@ -27,14 +27,14 @@ st.markdown(
 
 html, body, [class*="css"], .stApp {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    background-color: #0F1115 !important;
-    color: #F1F5F9 !important;
+    background-color: #000000 !important;
+    color: #FFFFFF !important;
 }
 
 .block-container {
-    max-width: 950px;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
+    max-width: 760px;
+    padding-top: 1rem;
+    padding-bottom: 5.5rem;
 }
 
 [data-testid="stMain"] p,
@@ -42,168 +42,68 @@ html, body, [class*="css"], .stApp {
 [data-testid="stMain"] h1,
 [data-testid="stMain"] h2,
 [data-testid="stMain"] h3 {
-    color: #F1F5F9 !important;
+    color: #FFFFFF !important;
 }
 
-/* SIDEBAR */
+/* TOP LEFT BRANDING & HEADER */
+.top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    margin-bottom: 16px;
+}
+
+.top-brand {
+    font-size: 19px;
+    font-weight: 700;
+    color: #FFFFFF !important;
+    letter-spacing: -0.02em;
+}
+
+/* SIDEBAR DRAWER */
 [data-testid="stSidebar"] {
-    background-color: #0B0D11 !important;
-    border-right: 1px solid #242934 !important;
+    background-color: #121316 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
 }
 
 [data-testid="stSidebar"] * {
-    color: #F1F5F9 !important;
-}
-
-.sidebar-logo-lockup {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
-}
-
-.sidebar-logo-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: rgba(37, 99, 235, 0.15);
-    border: 1px solid rgba(37, 99, 235, 0.35);
-    color: #60A5FA !important;
-    font-weight: 700;
-    font-size: 13px;
-}
-
-.sidebar-logo {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #F8FAFC !important;
-}
-
-.sidebar-subtitle {
-    font-size: 13px;
-    color: #94A3B8 !important;
-    margin-bottom: 24px;
+    color: #FFFFFF !important;
 }
 
 [data-testid="stSidebar"] .stButton button {
-    background-color: #161920 !important;
-    color: #F1F5F9 !important;
-    border: 1px solid #2A303C !important;
-    border-radius: 10px !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 24px !important;
     font-weight: 500 !important;
     min-height: 42px;
     transition: all 0.15s ease;
 }
 
 [data-testid="stSidebar"] .stButton button:hover {
-    background-color: #1E232E !important;
-    border-color: #3A4252 !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-/* WELCOME SCREEN */
-.welcome-badge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: rgba(37, 99, 235, 0.15);
-    border: 1px solid rgba(37, 99, 235, 0.35);
-    color: #60A5FA !important;
-    font-weight: 700;
-    font-size: 20px;
-    margin: 40px auto 16px auto;
-}
-
-.alia-title {
-    text-align: center;
-    font-size: 38px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: #F8FAFC !important;
-    margin-top: 0px;
-}
-
-.alia-subtitle {
-    text-align: center;
-    color: #94A3B8 !important;
-    font-size: 17px;
-    margin-top: 8px;
-    margin-bottom: 28px;
-}
-
-/* =========================================================
-   STARTER PROMPTS — DARK CARDS WITH NO TRUNCATION
-   ========================================================= */
-
-.starter-container [data-testid="column"] button,
-.starter-container button[kind="secondary"],
-.starter-container button[data-testid="baseButton-secondary"],
-.starter-container button[data-testid="stBaseButton-secondary"] {
-    background-color: #161920 !important;
-    background: #161920 !important;
-    color: #F1F5F9 !important;
-    border: 1px solid #242934 !important;
-    border-radius: 12px !important;
-    text-align: left !important;
-    padding: 14px 16px !important;
-    min-height: 74px !important;
-    height: auto !important;
-    width: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: center !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    transition: all 0.15s ease !important;
-    box-shadow: none !important;
-}
-
-.starter-container [data-testid="column"] button:hover,
-.starter-container button[kind="secondary"]:hover,
-.starter-container button[data-testid="baseButton-secondary"]:hover,
-.starter-container button[data-testid="stBaseButton-secondary"]:hover {
-    background-color: #1B202A !important;
-    background: #1B202A !important;
-    border-color: #3B82F6 !important;
-}
-
-.starter-container button p {
-    color: #F1F5F9 !important;
-    text-align: left !important;
-    white-space: normal !important;
-    line-height: 1.4 !important;
-    font-size: 13.5px !important;
-    font-weight: 500 !important;
-    margin: 0 !important;
-}
-
-/* CHAT MESSAGES */
+/* CHAT MESSAGES (CLEAN CONVERSATIONAL ROWS) */
 [data-testid="stChatMessage"] {
-    background-color: #161920 !important;
-    border: 1px solid #242934 !important;
-    border-radius: 12px !important;
-    padding: 1rem 1.25rem !important;
-    margin-bottom: 1rem !important;
+    background-color: transparent !important;
+    border: none !important;
+    padding: 0.6rem 0 !important;
+    margin-bottom: 0.5rem !important;
 }
 
 [data-testid="stChatMessage"] p {
-    color: #F1F5F9 !important;
+    color: #FFFFFF !important;
     font-size: 15.5px !important;
     line-height: 1.7 !important;
 }
 
 [data-testid="stChatMessage"] pre {
-    background-color: #090B0E !important;
-    border: 1px solid #242934 !important;
-    border-radius: 10px !important;
+    background-color: #121316 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 12px !important;
     padding: 14px !important;
     font-family: 'JetBrains Mono', monospace !important;
 }
@@ -214,107 +114,145 @@ html, body, [class*="css"], .stApp {
 }
 
 /* =========================================================
-   CLEAN COMPOSER DOCK (FIXES WHITE BOXES & OVERLAPPING)
+   VERTICAL ACTION SUGGESTIONS (EXACT CHATGPT SCREENSHOT)
+   ========================================================= */
+
+.action-list {
+    margin-top: 40vh;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.action-list .stButton button {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 12px !important;
+    text-align: left !important;
+    padding: 10px 12px !important;
+    min-height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    transition: background 0.15s ease !important;
+    box-shadow: none !important;
+}
+
+.action-list .stButton button:hover {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.action-list .stButton button p {
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-size: 14.5px !important;
+    font-weight: 500 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+/* =========================================================
+   SIGNATURE CHATGPT CAPSULE PILL COMPOSER
    ========================================================= */
 
 .st-key-bottom_bar {
-    position: sticky;
+    position: fixed;
     bottom: 0;
+    left: 0;
+    right: 0;
     z-index: 999;
-    background-color: rgba(15, 17, 21, 0.96) !important;
-    backdrop-filter: blur(12px) !important;
-    padding: 8px 0 16px 0 !important;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 30%, #000000 100%) !important;
+    padding: 10px 16px 20px 16px !important;
 }
 
-/* Ensure horizontal columns align nicely */
+/* Outer Capsule Pill: #212328 with rounded-[32px] */
+.st-key-bottom_bar [data-testid="stForm"] {
+    max-width: 760px !important;
+    margin: 0 auto !important;
+    background-color: #212328 !important;
+    background: #212328 !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: 32px !important;
+    padding: 4px 10px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
+}
+
 .st-key-bottom_bar [data-testid="stHorizontalBlock"] {
     align-items: center !important;
-    gap: 8px !important;
+    gap: 6px !important;
 }
 
-/* 1. ATTACH POPOVER BUTTON */
-.st-key-attach_menu button,
-.st-key-attach_menu [data-testid="baseButton-secondary"],
-.st-key-attach_menu [data-testid="stBaseButton-secondary"] {
-    background-color: #1F2430 !important;
-    background: #1F2430 !important;
-    color: #E2E8F0 !important;
-    border: 1px solid #2B3240 !important;
-    border-radius: 12px !important;
-    width: 42px !important;
-    height: 42px !important;
-    min-width: 42px !important;
+/* Left "+" button */
+.st-key-attach_menu button {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
     padding: 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    box-shadow: none !important;
-    transition: all 0.15s ease !important;
+    transition: background 0.15s ease !important;
 }
 
 .st-key-attach_menu button:hover {
-    background-color: #272D3B !important;
-    border-color: #3A4252 !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #FFFFFF !important;
 }
 
-/* Hide Streamlit default dropdown chevron */
 .st-key-attach_menu button svg {
     display: none !important;
 }
 
 .st-key-attach_menu button p {
-    font-size: 16px !important;
-    color: #E2E8F0 !important;
-    margin: 0 !important;
+    font-size: 20px !important;
     line-height: 1 !important;
+    margin: 0 !important;
+    color: rgba(255, 255, 255, 0.8) !important;
 }
 
-/* 2. TEXT INPUT CONTAINER (REMOVES STARK WHITE BACKGROUND) */
+/* Text Input: Transparent inside capsule */
 .st-key-bottom_bar [data-testid="stTextInput"],
 .st-key-bottom_bar [data-testid="stTextInput"] > div,
 .st-key-bottom_bar [data-testid="stTextInputRootElement"],
 .st-key-bottom_bar [data-baseweb="base-input"],
-.st-key-bottom_bar [data-baseweb="input"],
-.st-key-bottom_bar div[class*="stTextInput"] {
-    background-color: #181C24 !important;
-    background: #181C24 !important;
-    border: 1px solid #2B3240 !important;
-    border-radius: 14px !important;
+.st-key-bottom_bar [data-baseweb="input"] {
+    background-color: transparent !important;
+    background: transparent !important;
+    border: none !important;
     box-shadow: none !important;
-    padding-right: 6px !important;
-}
-
-.st-key-bottom_bar [data-baseweb="input"]:focus-within {
-    border-color: #3B82F6 !important;
 }
 
 .st-key-bottom_bar input[type="text"] {
     background-color: transparent !important;
-    background: transparent !important;
-    color: #F1F5F9 !important;
+    color: #FFFFFF !important;
     border: none !important;
-    font-size: 14.5px !important;
-    padding: 9px 12px !important;
+    font-size: 15.5px !important;
+    padding: 8px 6px !important;
 }
 
 .st-key-bottom_bar input[type="text"]::placeholder {
-    color: #64748B !important;
+    color: rgba(255, 255, 255, 0.4) !important;
 }
 
-/* 3. SEND BUTTON (COBALT WITH WHITE ARROW) */
+/* Right Blue Voice/Send button: Circular #2563EB */
 .st-key-bottom_bar button[kind="formSubmit"],
-.st-key-bottom_bar button[kind="secondaryFormSubmit"],
-.st-key-bottom_bar button[kind="primaryFormSubmit"],
 .st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"],
 .st-key-bottom_bar button[data-testid="stBaseButton-secondaryFormSubmit"] {
     background-color: #2563EB !important;
     background: #2563EB !important;
     color: #FFFFFF !important;
     border: none !important;
-    border-radius: 12px !important;
-    width: 42px !important;
-    height: 42px !important;
-    min-width: 42px !important;
+    border-radius: 50% !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
     padding: 0 !important;
     display: flex !important;
     align-items: center !important;
@@ -325,19 +263,14 @@ html, body, [class*="css"], .stApp {
 }
 
 .st-key-bottom_bar button[kind="formSubmit"]:hover,
-.st-key-bottom_bar button[kind="secondaryFormSubmit"]:hover,
-.st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"]:hover,
-.st-key-bottom_bar button[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+.st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"]:hover {
     background-color: #3B82F6 !important;
-    background: #3B82F6 !important;
 }
 
 .st-key-bottom_bar button[kind="formSubmit"] p,
-.st-key-bottom_bar button[kind="secondaryFormSubmit"] p,
-.st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"] p,
-.st-key-bottom_bar button[data-testid="stBaseButton-secondaryFormSubmit"] p {
+.st-key-bottom_bar button[data-testid="baseButton-secondaryFormSubmit"] p {
     color: #FFFFFF !important;
-    font-size: 18px !important;
+    font-size: 16px !important;
     font-weight: 700 !important;
     margin: 0 !important;
     line-height: 1 !important;
@@ -347,35 +280,18 @@ html, body, [class*="css"], .stApp {
 .pending-image-badge {
     display: inline-flex;
     align-items: center;
-    background-color: #181C24;
-    border: 1px solid #2B3240;
-    border-radius: 10px;
-    padding: 6px 12px;
-    font-size: 13px;
-    color: #CBD5E1 !important;
-    margin-bottom: 8px;
+    background-color: #212328;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8) !important;
+    margin-bottom: 6px;
 }
 
 #MainMenu { visibility: hidden; }
 footer { visibility: hidden; }
 header { background: transparent !important; }
-
-@media (max-width: 600px) {
-    .block-container {
-        padding-left: 0.65rem !important;
-        padding-right: 0.65rem !important;
-    }
-    .welcome-badge {
-        margin-top: 20px !important;
-    }
-    .alia-title {
-        font-size: 26px !important;
-    }
-    .alia-subtitle {
-        font-size: 14px !important;
-        margin-bottom: 20px !important;
-    }
-}
 </style>
 """,
     unsafe_allow_html=True,
@@ -388,7 +304,6 @@ header { background: transparent !important; }
 
 def load_api_keys() -> list[str]:
     keys = []
-    # Check single-key names
     for name in ["GEMINI_API_KEY", "GEMINI_KEY"]:
         val = os.environ.get(name) or (
             st.secrets.get(name) if hasattr(st, "secrets") else None
@@ -396,7 +311,6 @@ def load_api_keys() -> list[str]:
         if val and str(val).strip():
             keys.append(str(val).strip())
 
-    # Check multi-key rotation names
     for i in range(1, 6):
         name = f"GEMINI_KEY_{i}"
         val = os.environ.get(name) or (
@@ -466,10 +380,6 @@ Never pretend information is current if you have not verified it.
 
 Be professional, clear and conversational.
 """
-
-# =========================================================
-# 6. GEMINI CALL HANDLERS WITH KEY ROTATION
-# =========================================================
 
 MODEL_NAME = "gemini-2.5-flash"
 
@@ -553,20 +463,12 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 7. SIDEBAR
+# 6. SIDEBAR
 # =========================================================
 
 with st.sidebar:
-    st.markdown(
-        """
-        <div class="sidebar-logo-lockup">
-            <span class="sidebar-logo-badge">A</span>
-            <span class="sidebar-logo">ALIA AI</span>
-        </div>
-        <div class="sidebar-subtitle">Intelligent Assistant</div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="top-brand">ALIA AI</div>', unsafe_allow_html=True)
+    st.caption("Intelligent Assistant")
 
     if st.button("＋ New Chat", use_container_width=True):
         st.session_state.messages = []
@@ -575,68 +477,59 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-
-    st.caption("ALIA AI")
+    st.caption("ALIA AI • Powered by Gemini")
     st.caption("AI can make mistakes. Verify important information.")
 
 # =========================================================
-# 8. WELCOME SCREEN WITH PROMPT STARTERS
+# 7. TOP BAR: "ALIA AI" IN TOP LEFT CORNER
+# =========================================================
+
+st.markdown(
+    """
+    <div class="top-header">
+        <div class="top-brand">ALIA AI</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# =========================================================
+# 8. WELCOME ZERO-STATE WITH CHATGPT VERTICAL SUGGESTIONS
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    st.markdown(
-        """
-        <div class="welcome-badge">A</div>
-        <div class="alia-title">ALIA AI</div>
-        <div class="alia-subtitle">How can I help you today?</div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="action-list">', unsafe_allow_html=True)
 
-    # 4 Structured Starter Prompt Cards in a 2x2 Grid
-    st.markdown('<div class="starter-container">', unsafe_allow_html=True)
-    grid_col1, grid_col2 = st.columns(2)
-    with grid_col1:
-        if st.button(
-            "💡 Explain complex concepts\nBreak down neural networks in simple terms",
-            key="starter_card_1",
-            use_container_width=True,
-        ):
-            st.session_state.starter_selected = (
-                "Explain how neural networks learn in simple, clear terms with intuitive examples."
-            )
-            st.rerun()
+    if st.button(
+        "🖼️  Create an image or sticker",
+        key="action_image",
+        use_container_width=True,
+    ):
+        st.session_state.starter_selected = (
+            "Create a vivid, creative visual concept description for an artistic sticker design."
+        )
+        st.rerun()
 
-        if st.button(
-            "⚡ System design & databases\nCompare SQL and NoSQL trade-offs",
-            key="starter_card_2",
-            use_container_width=True,
-        ):
-            st.session_state.starter_selected = (
-                "What are the architectural trade-offs between PostgreSQL and NoSQL document stores for real-time collaborative apps?"
-            )
-            st.rerun()
+    if st.button(
+        "✏️  Write or edit",
+        key="action_write",
+        use_container_width=True,
+    ):
+        st.session_state.starter_selected = (
+            "Help me write and refine a crisp, engaging introduction for a technology article."
+        )
+        st.rerun()
 
-    with grid_col2:
-        if st.button(
-            "🛠️ Code review & optimization\nAnalyze bottlenecks and suggest fixes",
-            key="starter_card_3",
-            use_container_width=True,
-        ):
-            st.session_state.starter_selected = (
-                "Review best practices for structuring a high-throughput streaming API."
-            )
-            st.rerun()
+    if st.button(
+        "⚡  Code review or debug",
+        key="action_code",
+        use_container_width=True,
+    ):
+        st.session_state.starter_selected = (
+            "What are best practices for building real-time streaming APIs with clean error handling?"
+        )
+        st.rerun()
 
-        if st.button(
-            "📋 Draft executive summary\nTurn notes into a 1-page proposal",
-            key="starter_card_4",
-            use_container_width=True,
-        ):
-            st.session_state.starter_selected = (
-                "Help me draft a concise 1-page executive project proposal outlining problem, scope, architecture, and timeline."
-            )
-            st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
 # =========================================================
@@ -649,7 +542,6 @@ for idx, message in enumerate(st.session_state.messages):
             st.image(message["image"], use_container_width=True)
         st.markdown(message["content"])
 
-        # Assistant audio read aloud button
         if message["role"] == "assistant" and message["content"]:
             clean_speech = (
                 message["content"]
@@ -664,50 +556,38 @@ for idx, message in enumerate(st.session_state.messages):
             components.html(
                 f"""
                 <div style="display:flex;align-items:center;gap:8px;padding-top:2px;">
-                    <button id="speak_{idx}" onclick="toggleSpeak_{idx}()" style="background:#1F2430;border:1px solid #2B3240;color:#94A3B8;border-radius:6px;padding:3px 9px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:sans-serif;">
+                    <button id="spk_{idx}" onclick="playAudio_{idx}()" style="background:#212328;border:none;color:#94A3B8;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                         🔊 Read aloud
                     </button>
                 </div>
                 <script>
-                let isSpeaking_{idx} = false;
-                function toggleSpeak_{idx}() {{
-                    const btn = document.getElementById('speak_{idx}');
+                let isPlaying_{idx} = false;
+                function playAudio_{idx}() {{
+                    const btn = document.getElementById('spk_{idx}');
                     if (!window.speechSynthesis) return;
-                    if (isSpeaking_{idx}) {{
+                    if (isPlaying_{idx}) {{
                         window.speechSynthesis.cancel();
-                        isSpeaking_{idx} = false;
+                        isPlaying_{idx} = false;
                         btn.innerHTML = '🔊 Read aloud';
                         btn.style.color = '#94A3B8';
-                        btn.style.borderColor = '#2B3240';
                         return;
                     }}
                     window.speechSynthesis.cancel();
                     const u = new SpeechSynthesisUtterance('{escaped_speech}');
-                    u.onend = () => {{
-                        isSpeaking_{idx} = false;
-                        btn.innerHTML = '🔊 Read aloud';
-                        btn.style.color = '#94A3B8';
-                        btn.style.borderColor = '#2B3240';
-                    }};
-                    u.onerror = () => {{
-                        isSpeaking_{idx} = false;
-                        btn.innerHTML = '🔊 Read aloud';
-                        btn.style.color = '#94A3B8';
-                        btn.style.borderColor = '#2B3240';
-                    }};
+                    u.onend = () => {{ isPlaying_{idx} = false; btn.innerHTML = '🔊 Read aloud'; btn.style.color = '#94A3B8'; }};
+                    u.onerror = () => {{ isPlaying_{idx} = false; btn.innerHTML = '🔊 Read aloud'; btn.style.color = '#94A3B8'; }};
                     window.speechSynthesis.speak(u);
-                    isSpeaking_{idx} = true;
+                    isPlaying_{idx} = true;
                     btn.innerHTML = '⏹️ Stop';
                     btn.style.color = '#60A5FA';
-                    btn.style.borderColor = '#3B82F6';
                 }}
                 </script>
                 """,
-                height=28,
+                height=26,
             )
 
 # =========================================================
-# 10. CLEAN COMPOSER WITH INTEGRATED MICROPHONE
+# 10. FLOATING CHATGPT CAPSULE PILL COMPOSER
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -717,7 +597,7 @@ with bottom_bar:
         badge_col, remove_col = st.columns([0.88, 0.12])
         with badge_col:
             st.markdown(
-                '<div class="pending-image-badge">🖼️ Image attached — will be sent with your next message</div>',
+                '<div class="pending-image-badge">🖼️ Image attached</div>',
                 unsafe_allow_html=True,
             )
         with remove_col:
@@ -725,15 +605,13 @@ with bottom_bar:
                 st.session_state.pending_image = None
                 st.rerun()
 
-    # Form with clean 3-zone layout: [➕ Attach] [Input box with mic inside] [➤ Send]
+    # Capsule Pill Form: [+] [Ask ALIA AI...] [🎙️] [(|||)]
     with st.form(key="chat_form", clear_on_submit=True, border=False):
-        attach_col, input_col, send_col = st.columns([0.08, 0.84, 0.08])
+        attach_col, input_col, send_col = st.columns([0.07, 0.86, 0.07])
 
         with attach_col:
-            with st.popover("＋", key="attach_menu"):
-                st.markdown(
-                    "**📎 Add photos & files**\n\nUpload PNG, JPG, or JPEG from computer"
-                )
+            with st.popover("+", key="attach_menu"):
+                st.markdown("**Add photos & files**")
                 popover_file = st.file_uploader(
                     "Upload files",
                     type=["png", "jpg", "jpeg"],
@@ -745,43 +623,40 @@ with bottom_bar:
 
                 st.divider()
 
-                st.markdown(
-                    "**🌐 Web search**\n\nLet ALIA AI look up current info"
-                )
+                st.markdown("**Web search**")
                 st.toggle(
-                    "Enable web search",
+                    "Enable search",
                     key="use_search",
                     label_visibility="collapsed",
                 )
 
         with input_col:
             prompt_text = st.text_input(
-                "Message ALIA AI",
-                placeholder="Message ALIA AI or tap mic inside box...",
+                "Ask ALIA AI",
+                placeholder="Ask ALIA AI",
                 label_visibility="collapsed",
             )
 
         with send_col:
-            submitted = st.form_submit_button(label="➤", use_container_width=True)
+            # Blue circular soundwave button
+            submitted = st.form_submit_button(label="ıll", use_container_width=True)
 
-    # Seamless client-side script that injects the 🎙️ mic button directly inside the input box
+    # Mount inline microphone directly inside the input pill
     components.html(
         """
         <script>
-        function mountMicrophone() {
+        function mountInlineMic() {
             try {
                 const parentDoc = window.parent.document;
-                const inputContainer = parentDoc.querySelector('.st-key-bottom_bar [data-baseweb="input"]');
-                if (!inputContainer) return;
-
-                if (inputContainer.querySelector('#alia-inline-mic')) return;
+                const inputWrap = parentDoc.querySelector('.st-key-bottom_bar [data-baseweb="input"]');
+                if (!inputWrap || inputWrap.querySelector('#alia-pill-mic')) return;
 
                 const micBtn = parentDoc.createElement('button');
-                micBtn.id = 'alia-inline-mic';
+                micBtn.id = 'alia-pill-mic';
                 micBtn.type = 'button';
                 micBtn.innerHTML = '🎙️';
-                micBtn.title = 'Tap to speak voice dictation';
-                micBtn.style.cssText = 'background:transparent;border:none;cursor:pointer;padding:4px 6px;font-size:15px;color:#94A3B8;display:inline-flex;align-items:center;justify-content:center;transition:all 0.15s ease;margin-right:2px;outline:none;';
+                micBtn.title = 'Voice dictation';
+                micBtn.style.cssText = 'background:transparent;border:none;cursor:pointer;padding:2px 8px;font-size:15px;color:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;outline:none;';
 
                 let recognition = null;
                 let isListening = false;
@@ -789,21 +664,18 @@ with bottom_bar:
                 micBtn.onclick = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-
                     const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
                     if (!SpeechRec) {
                         alert('Voice dictation is supported in Chrome, Edge, and Safari.');
                         return;
                     }
-
                     if (isListening) {
                         recognition.stop();
                         isListening = false;
-                        micBtn.style.color = '#94A3B8';
+                        micBtn.style.color = 'rgba(255,255,255,0.7)';
                         micBtn.style.transform = 'scale(1)';
                         return;
                     }
-
                     recognition = new SpeechRec();
                     recognition.continuous = false;
                     recognition.interimResults = true;
@@ -812,7 +684,7 @@ with bottom_bar:
                     recognition.onstart = () => {
                         isListening = true;
                         micBtn.style.color = '#60A5FA';
-                        micBtn.style.transform = 'scale(1.25)';
+                        micBtn.style.transform = 'scale(1.2)';
                     };
 
                     recognition.onresult = (ev) => {
@@ -820,7 +692,7 @@ with bottom_bar:
                         for (let i = ev.resultIndex; i < ev.results.length; ++i) {
                             transcript += ev.results[i][0].transcript;
                         }
-                        const inputEl = inputContainer.querySelector('input');
+                        const inputEl = inputWrap.querySelector('input');
                         if (inputEl && transcript) {
                             inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
                             inputEl.dispatchEvent(new Event('input', { bubbles: true }));
@@ -830,34 +702,31 @@ with bottom_bar:
 
                     recognition.onend = () => {
                         isListening = false;
-                        micBtn.style.color = '#94A3B8';
+                        micBtn.style.color = 'rgba(255,255,255,0.7)';
                         micBtn.style.transform = 'scale(1)';
                     };
 
                     recognition.onerror = () => {
                         isListening = false;
-                        micBtn.style.color = '#94A3B8';
+                        micBtn.style.color = 'rgba(255,255,255,0.7)';
                         micBtn.style.transform = 'scale(1)';
                     };
 
                     recognition.start();
                 };
 
-                inputContainer.appendChild(micBtn);
-            } catch (err) {
-                // Ignore cross-frame restrictions if any
-            }
+                inputWrap.appendChild(micBtn);
+            } catch(e) {}
         }
-
-        setTimeout(mountMicrophone, 200);
-        setInterval(mountMicrophone, 800);
+        setTimeout(mountInlineMic, 200);
+        setInterval(mountInlineMic, 800);
         </script>
         """,
         height=0,
     )
 
 # =========================================================
-# 11. HANDLE SUBMISSION (USER INPUT OR STARTER CARD)
+# 11. HANDLE SUBMISSION
 # =========================================================
 
 final_prompt = None
@@ -925,28 +794,18 @@ if final_prompt:
         except Exception as error:
             error_text = str(error).lower()
             if "all_gemini_keys_exhausted" in error_text:
-                full_response = (
-                    "ALIA AI is temporarily experiencing high demand.\n\n"
-                    "Please wait a moment and try again."
-                )
+                full_response = "ALIA AI is temporarily experiencing high demand. Please try again shortly."
             elif (
                 "429" in error_text
                 or "resource_exhausted" in error_text
                 or "quota" in error_text
             ):
-                full_response = "ALIA AI is temporarily busy.\n\nPlease try again shortly."
-            elif "network" in error_text or "connection" in error_text:
-                full_response = (
-                    "ALIA AI couldn't connect to the service.\n\n"
-                    "Please check your internet connection and try again."
-                )
+                full_response = "ALIA AI is temporarily busy. Please try again shortly."
             else:
-                full_response = (
-                    "ALIA AI couldn't complete that request right now.\n\nPlease try again."
-                )
+                full_response = "ALIA AI couldn't complete that request right now. Please try again."
 
             response_placeholder.markdown(full_response)
-            with st.expander("Technical details (for troubleshooting)"):
+            with st.expander("Technical details"):
                 st.code(f"{type(error).__name__}: {error}")
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
