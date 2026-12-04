@@ -1,5 +1,6 @@
 import os
 import streamlit as st
+import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from PIL import Image
@@ -16,7 +17,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CUSTOM CSS — DEEP CHARCOAL SLATE & COBALT THEME
+# 2. CUSTOM CSS — MODERN SLATE & COBALT DESIGN SYSTEM
 # =========================================================
 
 st.markdown(
@@ -34,8 +35,8 @@ html, body, [class*="css"] {
 
 .block-container {
     max-width: 950px;
-    padding-top: 2rem;
-    padding-bottom: 1.5rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
 }
 
 [data-testid="stMain"] p,
@@ -105,7 +106,7 @@ html, body, [class*="css"] {
     border-color: #3A4252 !important;
 }
 
-/* WELCOME AREA */
+/* WELCOME SCREEN */
 .welcome-badge {
     display: flex;
     align-items: center;
@@ -118,12 +119,12 @@ html, body, [class*="css"] {
     color: #60A5FA;
     font-weight: 700;
     font-size: 20px;
-    margin: 60px auto 16px auto;
+    margin: 40px auto 16px auto;
 }
 
 .alia-title {
     text-align: center;
-    font-size: 40px;
+    font-size: 38px;
     font-weight: 700;
     letter-spacing: -0.025em;
     color: #F8FAFC !important;
@@ -133,9 +134,38 @@ html, body, [class*="css"] {
 .alia-subtitle {
     text-align: center;
     color: #94A3B8 !important;
-    font-size: 18px;
+    font-size: 17px;
     margin-top: 8px;
-    margin-bottom: 40px;
+    margin-bottom: 28px;
+}
+
+/* STARTER PROMPTS GRID */
+div[data-testid="stVerticalBlock"]:has(> div.starter-marker) .stButton button {
+    background-color: #161920 !important;
+    border: 1px solid #242934 !important;
+    border-radius: 12px !important;
+    text-align: left !important;
+    padding: 12px 14px !important;
+    min-height: 72px !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    transition: all 0.15s ease !important;
+}
+
+div[data-testid="stVerticalBlock"]:has(> div.starter-marker) .stButton button:hover {
+    background-color: #1B202A !important;
+    border-color: #3B82F6 !important;
+}
+
+div[data-testid="stVerticalBlock"]:has(> div.starter-marker) .stButton button p {
+    text-align: left !important;
+    white-space: pre-line !important;
+    line-height: 1.35 !important;
+    font-size: 13.5px !important;
+    color: #E2E8F0 !important;
 }
 
 /* CHAT MESSAGES */
@@ -166,24 +196,50 @@ html, body, [class*="css"] {
     color: #E2E8F0 !important;
 }
 
-/* CUSTOM BOTTOM BAR */
+/* =========================================================
+   STICKY BOTTOM COMPOSER DOCK
+   ========================================================= */
+
 .st-key-bottom_bar {
     position: sticky;
     bottom: 0;
     z-index: 999;
-    background-color: rgba(15, 17, 21, 0.95);
-    backdrop-filter: blur(8px);
+    background-color: rgba(15, 17, 21, 0.96);
+    backdrop-filter: blur(10px);
     padding: 10px 0 16px 0;
+}
+
+/* Unified Composer Outer Box */
+.st-key-bottom_bar [data-testid="stForm"] {
+    border: 1px solid #2B3240 !important;
+    background-color: #181C24 !important;
+    border-radius: 16px !important;
+    padding: 6px 10px !important;
+    transition: border-color 0.15s ease;
+}
+
+.st-key-bottom_bar [data-testid="stForm"]:focus-within {
+    border-color: #3B82F6 !important;
+}
+
+.st-key-bottom_bar [data-testid="stHorizontalBlock"] {
+    align-items: center !important;
+    gap: 8px !important;
 }
 
 /* Attach menu popover */
 .st-key-attach_menu button {
     background-color: #1F2430 !important;
-    color: #F1F5F9 !important;
+    color: #E2E8F0 !important;
     border: 1px solid #2B3240 !important;
     border-radius: 12px !important;
-    padding: 8px 14px !important;
-    font-size: 18px !important;
+    padding: 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .st-key-attach_menu button:hover {
@@ -191,36 +247,69 @@ html, body, [class*="css"] {
     border-color: #3A4252 !important;
 }
 
-/* Input */
+.st-key-attach_menu button svg {
+    display: none !important;
+}
+
+.st-key-attach_menu button::after {
+    content: "➕";
+    font-size: 14px;
+}
+
+/* Text Input Inside Composer */
+.st-key-bottom_bar [data-testid="stTextInput"] {
+    background: transparent !important;
+}
+
+.st-key-bottom_bar [data-testid="stTextInput"] > div {
+    background: transparent !important;
+    border: none !important;
+}
+
 .st-key-bottom_bar [data-testid="stTextInput"] input {
-    background-color: #181C24 !important;
+    background-color: transparent !important;
     color: #F1F5F9 !important;
-    border: 1px solid #2B3240 !important;
-    border-radius: 14px !important;
-    padding: 11px 16px !important;
+    border: none !important;
+    padding: 8px 6px !important;
     font-size: 15px !important;
 }
 
-.st-key-bottom_bar [data-testid="stTextInput"] input:focus {
-    border-color: #3B82F6 !important;
+.st-key-bottom_bar [data-testid="stTextInput"] input::placeholder {
+    color: #64748B !important;
 }
 
-/* Send button */
+.st-key-bottom_bar [data-testid="stTextInput"] input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Cobalt Send Button (Replaces Plain White Box) */
 .st-key-bottom_bar button[kind="formSubmit"] {
     background-color: #2563EB !important;
     color: #FFFFFF !important;
     border: none !important;
     border-radius: 12px !important;
-    width: 42px !important;
-    height: 42px !important;
-    min-width: 42px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
     padding: 0 !important;
-    font-size: 18px !important;
-    transition: background-color 0.15s ease;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: background-color 0.15s ease !important;
+    cursor: pointer !important;
 }
 
 .st-key-bottom_bar button[kind="formSubmit"]:hover {
     background-color: #3B82F6 !important;
+}
+
+.st-key-bottom_bar button[kind="formSubmit"] p {
+    color: #FFFFFF !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+    line-height: 1 !important;
 }
 
 /* Pending image badge */
@@ -246,14 +335,14 @@ header { background: transparent !important; }
         padding-right: 0.65rem !important;
     }
     .welcome-badge {
-        margin-top: 24px !important;
+        margin-top: 20px !important;
     }
     .alia-title {
-        font-size: 28px !important;
+        font-size: 26px !important;
     }
     .alia-subtitle {
-        font-size: 15px !important;
-        margin-bottom: 24px !important;
+        font-size: 14px !important;
+        margin-bottom: 20px !important;
     }
 }
 </style>
@@ -268,16 +357,20 @@ header { background: transparent !important; }
 
 def load_api_keys() -> list[str]:
     keys = []
-    # Check common single-key names first
+    # Check single-key names
     for name in ["GEMINI_API_KEY", "GEMINI_KEY"]:
-        val = os.environ.get(name) or (st.secrets.get(name) if hasattr(st, "secrets") else None)
+        val = os.environ.get(name) or (
+            st.secrets.get(name) if hasattr(st, "secrets") else None
+        )
         if val and str(val).strip():
             keys.append(str(val).strip())
 
     # Check multi-key rotation names
     for i in range(1, 6):
         name = f"GEMINI_KEY_{i}"
-        val = os.environ.get(name) or (st.secrets.get(name) if hasattr(st, "secrets") else None)
+        val = os.environ.get(name) or (
+            st.secrets.get(name) if hasattr(st, "secrets") else None
+        )
         if val and str(val).strip() and str(val).strip() not in keys:
             keys.append(str(val).strip())
 
@@ -301,6 +394,9 @@ if "pending_image" not in st.session_state:
 
 if "use_search" not in st.session_state:
     st.session_state.use_search = True
+
+if "starter_selected" not in st.session_state:
+    st.session_state.starter_selected = None
 
 # =========================================================
 # 5. SYSTEM INSTRUCTION
@@ -444,6 +540,7 @@ with st.sidebar:
     if st.button("＋ New Chat", use_container_width=True):
         st.session_state.messages = []
         st.session_state.pending_image = None
+        st.session_state.starter_selected = None
         st.rerun()
 
     st.divider()
@@ -452,7 +549,7 @@ with st.sidebar:
     st.caption("AI can make mistakes. Verify important information.")
 
 # =========================================================
-# 8. WELCOME SCREEN
+# 8. WELCOME SCREEN WITH INTERACTIVE STARTER PROMPTS
 # =========================================================
 
 if len(st.session_state.messages) == 0:
@@ -465,18 +562,123 @@ if len(st.session_state.messages) == 0:
         unsafe_allow_html=True,
     )
 
+    # Marker for custom CSS selector
+    st.markdown('<div class="starter-marker"></div>', unsafe_allow_html=True)
+
+    grid_col1, grid_col2 = st.columns(2)
+    with grid_col1:
+        if st.button(
+            "💡 Explain complex concepts\nBreak down neural networks in simple terms",
+            key="btn_starter_1",
+            use_container_width=True,
+        ):
+            st.session_state.starter_selected = (
+                "Explain how neural networks learn in simple, clear terms with intuitive examples."
+            )
+            st.rerun()
+
+        if st.button(
+            "⚡ System design & databases\nCompare SQL and NoSQL trade-offs",
+            key="btn_starter_2",
+            use_container_width=True,
+        ):
+            st.session_state.starter_selected = (
+                "What are the architectural trade-offs between PostgreSQL and NoSQL document stores for real-time collaborative apps?"
+            )
+            st.rerun()
+
+    with grid_col2:
+        if st.button(
+            "🛠️ Code review & optimization\nAnalyze bottlenecks and suggest fixes",
+            key="btn_starter_3",
+            use_container_width=True,
+        ):
+            st.session_state.starter_selected = (
+                "Review best practices for structuring a high-throughput Node.js streaming API."
+            )
+            st.rerun()
+
+        if st.button(
+            "📋 Draft executive summary\nTurn notes into a 1-page proposal",
+            key="btn_starter_4",
+            use_container_width=True,
+        ):
+            st.session_state.starter_selected = (
+                "Help me draft a concise 1-page executive project proposal outlining problem, scope, architecture, and timeline."
+            )
+            st.rerun()
+
 # =========================================================
-# 9. DISPLAY CHAT HISTORY
+# 9. DISPLAY CHAT HISTORY & READ-ALOUD CONTROLS
 # =========================================================
 
-for message in st.session_state.messages:
+for idx, message in enumerate(st.session_state.messages):
     with st.chat_message(message["role"]):
         if message.get("image") is not None:
             st.image(message["image"], use_container_width=True)
         st.markdown(message["content"])
 
+        # For assistant responses: Add read aloud audio player
+        if message["role"] == "assistant" and message["content"]:
+            # Clean text for speech synthesis
+            clean_speech = (
+                message["content"]
+                .replace("```", " ")
+                .replace("`", "")
+                .replace("#", "")
+                .replace("*", "")
+                .replace("\n", " ")
+            )
+            # Safe single-line escape for JS
+            escaped_speech = clean_speech.replace("'", "\\'").replace('"', '\\"')[:500]
+
+            components.html(
+                f"""
+                <div style="display:flex;align-items:center;gap:8px;padding-top:4px;">
+                    <button id="speak_btn_{idx}" onclick="speakText_{idx}()" style="background:#1F2430;border:1px solid #2B3240;color:#94A3B8;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                        🔊 Read aloud
+                    </button>
+                </div>
+                <script>
+                let isSpeaking_{idx} = false;
+                function speakText_{idx}() {{
+                    const btn = document.getElementById('speak_btn_{idx}');
+                    if (!window.speechSynthesis) return;
+                    if (isSpeaking_{idx}) {{
+                        window.speechSynthesis.cancel();
+                        isSpeaking_{idx} = false;
+                        btn.innerHTML = '🔊 Read aloud';
+                        btn.style.color = '#94A3B8';
+                        btn.style.borderColor = '#2B3240';
+                        return;
+                    }}
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance('{escaped_speech}');
+                    utterance.onend = () => {{
+                        isSpeaking_{idx} = false;
+                        btn.innerHTML = '🔊 Read aloud';
+                        btn.style.color = '#94A3B8';
+                        btn.style.borderColor = '#2B3240';
+                    }};
+                    utterance.onerror = () => {{
+                        isSpeaking_{idx} = false;
+                        btn.innerHTML = '🔊 Read aloud';
+                        btn.style.color = '#94A3B8';
+                        btn.style.borderColor = '#2B3240';
+                    }};
+                    window.speechSynthesis.speak(utterance);
+                    isSpeaking_{idx} = true;
+                    btn.innerHTML = '⏹️ Stop';
+                    btn.style.color = '#60A5FA';
+                    btn.style.borderColor = '#3B82F6';
+                }}
+                </script>
+                """,
+                height=32,
+            )
+
 # =========================================================
-# 10. CUSTOM BOTTOM BAR
+# 10. CUSTOM STICKY BOTTOM BAR WITH VOICE DICTATION
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -494,8 +696,88 @@ with bottom_bar:
                 st.session_state.pending_image = None
                 st.rerun()
 
+    # Client-side microphone dictation helper
+    components.html(
+        """
+        <div style="display:flex;align-items:center;justify-content:flex-end;padding-bottom:4px;">
+            <button id="dictate_btn" onclick="toggleDictate()" style="background:#181C24;border:1px solid #2B3240;color:#94A3B8;border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                🎙️ Voice Dictate (Tap & Speak)
+            </button>
+            <span id="dictate_status" style="margin-left:8px;font-size:11px;color:#60A5FA;"></span>
+        </div>
+        <script>
+        let recognition = null;
+        let isRecording = false;
+
+        function toggleDictate() {
+            const btn = document.getElementById('dictate_btn');
+            const status = document.getElementById('dictate_status');
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert('Speech recognition is not supported in this browser. Please use Chrome or Edge.');
+                return;
+            }
+
+            if (isRecording) {
+                recognition.stop();
+                isRecording = false;
+                btn.innerHTML = '🎙️ Voice Dictate (Tap & Speak)';
+                btn.style.borderColor = '#2B3240';
+                btn.style.color = '#94A3B8';
+                status.innerText = '';
+                return;
+            }
+
+            recognition = new SpeechRec();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isRecording = true;
+                btn.innerHTML = '🔴 Listening... (Tap to finish)';
+                btn.style.borderColor = '#2563EB';
+                btn.style.color = '#60A5FA';
+                status.innerText = 'Listening...';
+            };
+
+            recognition.onresult = (e) => {
+                const text = e.results[0][0].transcript;
+                status.innerText = 'Copied to clipboard!';
+                navigator.clipboard.writeText(text);
+                // Try to find parent text input
+                const inputs = window.parent.document.querySelectorAll('input[type="text"]');
+                if (inputs.length > 0) {
+                    const lastInput = inputs[inputs.length - 1];
+                    lastInput.value = (lastInput.value ? lastInput.value + ' ' + text : text);
+                    lastInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            };
+
+            recognition.onerror = () => {
+                isRecording = false;
+                btn.innerHTML = '🎙️ Voice Dictate (Tap & Speak)';
+                btn.style.borderColor = '#2B3240';
+                btn.style.color = '#94A3B8';
+                status.innerText = '';
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                btn.innerHTML = '🎙️ Voice Dictate (Tap & Speak)';
+                btn.style.borderColor = '#2B3240';
+                btn.style.color = '#94A3B8';
+            };
+
+            recognition.start();
+        }
+        </script>
+        """,
+        height=32,
+    )
+
     with st.form(key="chat_form", clear_on_submit=True, border=False):
-        attach_col, input_col, send_col = st.columns([0.08, 0.84, 0.08])
+        attach_col, input_col, send_col = st.columns([0.07, 0.85, 0.08])
 
         with attach_col:
             with st.popover("➕", key="attach_menu"):
@@ -525,21 +807,29 @@ with bottom_bar:
         with input_col:
             prompt_text = st.text_input(
                 "Message ALIA AI",
-                placeholder="Message ALIA AI...",
+                placeholder="Message ALIA AI or tap Voice Dictate...",
                 label_visibility="collapsed",
             )
         with send_col:
             submitted = st.form_submit_button(label="➤", use_container_width=True)
 
 # =========================================================
-# 11. HANDLE SUBMISSION
+# 11. HANDLE SUBMISSION (USER INPUT OR STARTER CARD)
 # =========================================================
 
-if submitted and prompt_text and prompt_text.strip():
-    prompt = prompt_text.strip()
+final_prompt = None
+
+# If user clicked a starter card
+if st.session_state.starter_selected:
+    final_prompt = st.session_state.starter_selected
+    st.session_state.starter_selected = None
+elif submitted and prompt_text and prompt_text.strip():
+    final_prompt = prompt_text.strip()
+
+if final_prompt:
     image_to_show = st.session_state.pending_image
 
-    user_message = {"role": "user", "content": prompt}
+    user_message = {"role": "user", "content": final_prompt}
     if image_to_show is not None:
         user_message["image"] = image_to_show
 
@@ -549,7 +839,7 @@ if submitted and prompt_text and prompt_text.strip():
     with st.chat_message("user"):
         if image_to_show is not None:
             st.image(image_to_show, use_container_width=True)
-        st.markdown(prompt)
+        st.markdown(final_prompt)
 
     conversation = []
     for message in st.session_state.messages:
@@ -576,7 +866,7 @@ if submitted and prompt_text and prompt_text.strip():
             else:
                 if image_to_show is not None:
                     response_stream = get_image_response(
-                        prompt=prompt, image=image_to_show, tools=tools
+                        prompt=final_prompt, image=image_to_show, tools=tools
                     )
                 else:
                     response_stream = get_text_response(
@@ -593,7 +883,10 @@ if submitted and prompt_text and prompt_text.strip():
         except Exception as error:
             error_text = str(error).lower()
             if "all_gemini_keys_exhausted" in error_text:
-                full_response = "ALIA AI is temporarily experiencing high demand.\n\nPlease wait a moment and try again."
+                full_response = (
+                    "ALIA AI is temporarily experiencing high demand.\n\n"
+                    "Please wait a moment and try again."
+                )
             elif (
                 "429" in error_text
                 or "resource_exhausted" in error_text
@@ -601,9 +894,14 @@ if submitted and prompt_text and prompt_text.strip():
             ):
                 full_response = "ALIA AI is temporarily busy.\n\nPlease try again shortly."
             elif "network" in error_text or "connection" in error_text:
-                full_response = "ALIA AI couldn't connect to the service.\n\nPlease check your internet connection and try again."
+                full_response = (
+                    "ALIA AI couldn't connect to the service.\n\n"
+                    "Please check your internet connection and try again."
+                )
             else:
-                full_response = "ALIA AI couldn't complete that request right now.\n\nPlease try again."
+                full_response = (
+                    "ALIA AI couldn't complete that request right now.\n\nPlease try again."
+                )
 
             response_placeholder.markdown(full_response)
             with st.expander("Technical details (for troubleshooting)"):
