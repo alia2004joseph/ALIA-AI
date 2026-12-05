@@ -25,11 +25,11 @@ st.set_page_config(
     page_title="ALIA AI",
     page_icon="A",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (EXACT WHATSAPP REFERENCE 3)
+# 2. CHATGPT-STYLE CUSTOM CSS (FIXED SIDEBAR & GRID PADDING)
 # =========================================================
 
 st.markdown(
@@ -44,28 +44,18 @@ html, body, [class*="css"], .stApp {
     color: #FFFFFF !important;
 }
 
-/* HIDE DEFAULT STREAMLIT HEADER & FOOTER */
-header[data-testid="stHeader"],
-[data-testid="stHeader"],
-.stAppHeader,
+/* HIDE UNNECESSARY STREAMLIT BRANDING BUT KEEP SIDEBAR CONTROLS FUNCTIONAL */
 [data-testid="stStatusWidget"],
 footer,
 [data-testid="manage-app-button"] {
     display: none !important;
     visibility: hidden !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-[data-testid="stSidebarCollapsedControl"] {
-    display: none !important;
 }
 
 .block-container {
     max-width: 760px;
-    padding-top: 0.25rem;
-    padding-bottom: 6.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 9rem !important; /* Generous bottom padding so chat never goes off grid */
 }
 
 [data-testid="stMain"] p,
@@ -158,7 +148,6 @@ footer,
 
 /* =========================================================
    ZERO-STATE ACTION SUGGESTIONS (EXACT WHATSAPP REFERENCE 3)
-   PURE TEXT ROWS, ZERO BORDER, ZERO BLACK BOXES
    ========================================================= */
 
 .whatsapp-action-list {
@@ -170,18 +159,17 @@ footer,
 }
 
 /* =========================================================
-   FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
-   [+] [Ask ALIA AI] [🎙️] [ıll]
+   FLOATING CAPSULE PILL COMPOSER (FIXED ON GRID)
    ========================================================= */
 
 .st-key-bottom_bar {
     position: fixed !important;
-    bottom: 14px !important;
+    bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
     z-index: 9999 !important;
-    background: transparent !important;
-    padding: 0 12px !important;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.9) 25%, #000000 100%) !important;
+    padding: 12px 16px 20px 16px !important;
     margin-bottom: env(safe-area-inset-bottom, 8px) !important;
     pointer-events: none !important;
 }
@@ -198,9 +186,9 @@ footer,
     background: #212328 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 9999px !important;
-    padding: 4px 10px !important;
+    padding: 6px 12px !important;
     box-sizing: border-box !important;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8) !important;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85) !important;
 }
 
 .st-key-bottom_bar [data-testid="stVerticalBlock"],
@@ -217,7 +205,7 @@ footer,
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    gap: 6px !important;
+    gap: 8px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
@@ -350,12 +338,12 @@ footer,
 
 @media (max-width: 640px) {
     .st-key-bottom_bar {
-        padding-left: 6px !important;
-        padding-right: 6px !important;
-        bottom: 10px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        bottom: 0 !important;
     }
     .st-key-bottom_bar [data-testid="stForm"] {
-        padding: 3px 8px !important;
+        padding: 4px 10px !important;
     }
 }
 
@@ -841,7 +829,7 @@ with bottom_bar:
                 use_container_width=True,
             )
 
-    # JavaScript Interactivity: Wire top buttons & live microphone dictation
+    # JavaScript Interactivity: Wire top buttons & live microphone dictation & sidebar toggle
     components.html(
         """
         <script>
@@ -855,10 +843,20 @@ with bottom_bar:
                     hamburgerBtn._wired = true;
                     hamburgerBtn.onclick = (e) => {
                         e.preventDefault();
+                        // Click Streamlit's native sidebar collapse button or toggle sidebar DOM
                         const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
                                             parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
                                             parentDoc.querySelector('button[kind="header"]');
-                        if (collapseBtn) collapseBtn.click();
+                        if (collapseBtn) {
+                            collapseBtn.click();
+                        } else {
+                            // Toggle sidebar display/translate state
+                            const sidebar = parentDoc.querySelector('[data-testid="stSidebar"]');
+                            if (sidebar) {
+                                const currentTransform = window.getComputedStyle(sidebar).transform;
+                                sidebar.style.transform = (currentTransform && currentTransform !== 'none') ? 'none' : 'translateX(-100%)';
+                            }
+                        }
                     };
                 }
 
