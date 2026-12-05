@@ -51,6 +51,29 @@ function getSpeechRecognition(): BrowserSpeechRecognitionConstructor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
+function splitSpeechText(text: string, maxLength = 220): string[] {
+  const chunks: string[] = [];
+  let remaining = text.trim();
+  const boundaries = ['. ', '? ', '! ', '; ', ', ', ' '];
+
+  while (remaining.length > maxLength) {
+    let splitAt = -1;
+    for (const boundary of boundaries) {
+      const index = remaining.lastIndexOf(boundary, maxLength);
+      if (index >= maxLength * 0.55) {
+        splitAt = index + boundary.length;
+        break;
+      }
+    }
+    if (splitAt < 1) splitAt = maxLength;
+    chunks.push(remaining.slice(0, splitAt).trim());
+    remaining = remaining.slice(splitAt).trim();
+  }
+
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
 function readFileAsAttachment(file: File): Promise<ImageAttachment> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -97,65 +120,6 @@ function getFriendlyErrorMessage(code?: string, rawError?: string): string {
   return "ALIA AI couldn't complete that request right now.\n\nPlease try again.";
 }
 
-// Action suggestions like in the ChatGPT mobile interface
-const ACTION_SUGGESTIONS = [
-  {
-    icon: (
-      <svg
-        className="h-5 w-5 text-[#94A3B8]"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-        <circle cx="8.5" cy="8.5" r="1.5" />
-        <polyline points="21 15 16 10 5 21" />
-      </svg>
-    ),
-    label: 'Create an image or sticker',
-    prompt: 'Create a detailed, creative visual prompt description for a futuristic robotic companion.',
-  },
-  {
-    icon: (
-      <svg
-        className="h-5 w-5 text-[#94A3B8]"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 20h9" />
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-      </svg>
-    ),
-    label: 'Write or edit',
-    prompt: 'Help me write and refine a crisp, engaging introduction for a technology article.',
-  },
-  {
-    icon: (
-      <svg
-        className="h-5 w-5 text-[#94A3B8]"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <polyline points="16 18 22 12 16 6" />
-        <polyline points="8 6 2 12 8 18" />
-      </svg>
-    ),
-    label: 'Code review or debug',
-    prompt: 'What are best practices for building real-time streaming APIs with clean error handling?',
-  },
-];
-
 export function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [promptText, setPromptText] = useState('');
@@ -169,6 +133,7 @@ export function App() {
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const speechSessionRef = useRef(0);
 
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -201,6 +166,7 @@ export function App() {
   useEffect(() => {
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        speechSessionRef.current += 1;
         window.speechSynthesis.cancel();
       }
       if (recognitionRef.current) {
@@ -212,6 +178,7 @@ export function App() {
   const handleNewChat = () => {
     if (isStreaming) return;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      speechSessionRef.current += 1;
       window.speechSynthesis.cancel();
     }
     setSpeakingMessageId(null);
@@ -293,11 +260,13 @@ export function App() {
     }
 
     if (speakingMessageId === messageId) {
+      speechSessionRef.current += 1;
       window.speechSynthesis.cancel();
       setSpeakingMessageId(null);
       return;
     }
 
+    const sessionId = ++speechSessionRef.current;
     window.speechSynthesis.cancel();
 
     const cleanText = content
@@ -309,7 +278,8 @@ export function App() {
 
     if (!cleanText) return;
 
-    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const chunks = splitSpeechText(cleanText);
+    let chunkIndex = 0;
     const voices = window.speechSynthesis.getVoices();
     const englishVoice =
       voices.find(
@@ -320,15 +290,28 @@ export function App() {
             v.name.includes('Premium')),
       ) || voices.find((v) => v.lang.startsWith('en'));
 
-    if (englishVoice) {
-      utterance.voice = englishVoice;
-    }
-
-    utterance.onend = () => setSpeakingMessageId(null);
-    utterance.onerror = () => setSpeakingMessageId(null);
-
-    window.speechSynthesis.speak(utterance);
     setSpeakingMessageId(messageId);
+
+    const speakNextChunk = () => {
+      if (sessionId !== speechSessionRef.current) return;
+      if (chunkIndex >= chunks.length) {
+        setSpeakingMessageId(null);
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+      chunkIndex += 1;
+      if (englishVoice) utterance.voice = englishVoice;
+      utterance.onend = speakNextChunk;
+      utterance.onerror = () => {
+        if (sessionId === speechSessionRef.current) {
+          setSpeakingMessageId(null);
+        }
+      };
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakNextChunk();
   };
 
   const handleCopyMessage = async (messageId: string, content: string) => {
@@ -695,30 +678,6 @@ export function App() {
 
         {/* CENTER CONTENT */}
         <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col px-4 pt-2 pb-24">
-          {/* ZERO STATE (when messages empty): Pitch dark clean void with vertical suggestions right above pill */}
-          {messages.length === 0 && (
-            <div className="flex flex-1 flex-col justify-end pb-3">
-              {/* Vertical Action suggestions directly above composer (like ChatGPT screenshot) */}
-              <div className="w-full space-y-1 mb-2">
-                {ACTION_SUGGESTIONS.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => handleSendPrompt(item.prompt)}
-                    className="flex w-full items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-white/5 transition-colors text-left group cursor-pointer"
-                  >
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center text-white/60 group-hover:text-white transition-colors">
-                      {item.icon}
-                    </div>
-                    <span className="text-[14.5px] font-medium text-white/90 group-hover:text-white transition-colors">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* CHAT THREAD (when messages exist) */}
           {messages.length > 0 && (
             <div className="flex-1 space-y-5 pb-6">
