@@ -2,3 +2,6 @@ streamlit
 google-genai
 google-generativeai
 Pillow
+torch
+transformers
+accelerate

@@ -10,6 +10,12 @@ try:
 except Exception:
     HAS_GEMINI = False
 
+try:
+    from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
+    HAS_TRANSFORMERS = True
+except Exception:
+    HAS_TRANSFORMERS = False
+
 # =========================================================
 # 1. PAGE CONFIGURATION
 # =========================================================
@@ -214,7 +220,7 @@ if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION & RESPONSES
+# 5. SYSTEM INSTRUCTION & REAL HUGGING FACE OFFLINE LLM
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -231,41 +237,79 @@ Be professional, clear, and conversational.
 MODEL_NAME = "gemini-2.5-flash"
 
 
-def get_offline_response(conversation):
-    last_user_msg = "Hello!"
-    for msg in reversed(conversation):
-        parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
-        if parts:
-            for p in parts:
-                txt = getattr(p, "text", None) or (p.get("text") if isinstance(p, dict) else None)
-                if txt:
-                    last_user_msg = txt
-                    break
-        elif isinstance(msg, dict) and msg.get("content"):
-            last_user_msg = msg.get("content")
-            break
-        if last_user_msg != "Hello!":
-            break
+@st.cache_resource
+def load_offline_model():
+    if not HAS_TRANSFORMERS:
+        raise ImportError("Transformers library is not available.")
+    model_id = "HuggingFaceTB/SmolLM2-135M-Instruct"
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    model = AutoModelForCausalLM.from_pretrained(model_id)
+    return pipeline("text-generation", model=model, tokenizer=tokenizer, max_new_tokens=256)
 
-    reply = (
-        f"💡 **ALIA AI (Smart Fallback Mode)**\n\n"
-        f"You asked: *\"{last_user_msg}\"*\n\n"
-        "To get fully generated online answers from Gemini, please ensure a valid `GEMINI_API_KEY` is added to your environment secrets or switch to Online mode in the top bar."
-    )
-    for word in reply.split(" "):
-        chunk_text = word + " "
+
+def get_offline_response(conversation):
+    """Generate real AI answers locally using SmolLM2-135M-Instruct."""
+    try:
+        generator = load_offline_model()
+        prompt = ""
+        for msg in conversation:
+            role = (
+                msg.role
+                if hasattr(msg, "role")
+                else msg.get("role", "user")
+            )
+            parts = (
+                msg.parts
+                if hasattr(msg, "parts")
+                else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
+            )
+            text = ""
+            for p in parts:
+                if hasattr(p, "text") and p.text:
+                    text += p.text
+                elif isinstance(p, dict) and p.get("text"):
+                    text += p.get("text")
+            if role == "user":
+                prompt += f"User: {text}\n"
+            elif role in ("model", "assistant"):
+                prompt += f"Assistant: {text}\n"
+        prompt += "Assistant: "
+
+        outputs = generator(prompt, do_sample=True, temperature=0.7)
+        generated_text = outputs[0]["generated_text"]
+        response = generated_text[len(prompt):].strip()
+
+        if not response:
+            response = "I am ALIA AI operating in offline mode. How can I assist you with your code or questions?"
+
+        for word in response.split(" "):
+            chunk_text = word + " "
+            if HAS_GEMINI:
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(
+                                parts=[types.Part(text=chunk_text)], role="model"
+                            )
+                        )
+                    ]
+                )
+            else:
+                yield {"text": chunk_text}
+    except Exception as e:
+        err_msg = f"🔌 Offline Mode Error: {e}"
         if HAS_GEMINI:
             yield types.GenerateContentResponse(
                 candidates=[
                     types.Candidate(
                         content=types.Content(
-                            parts=[types.Part(text=chunk_text)], role="model"
+                            parts=[types.Part(text=err_msg)], role="model"
                         )
                     )
                 ]
             )
         else:
-            yield {"text": chunk_text}
+            yield {"text": err_msg}
 
 
 def get_text_response(conversation, tools):
@@ -367,14 +411,14 @@ with st.sidebar:
     st.divider()
     st.subheader("⚙️ Settings")
     st.session_state.offline_mode_toggle = st.toggle(
-        "🔌 Offline Mode",
+        "🔌 Offline Mode (SmolLM2)",
         value=st.session_state.offline_mode_toggle,
-        help="Use smart fallback when offline or API keys are missing.",
+        help="Use local SmolLM2-135M model when offline.",
         key="offline_mode_toggle_input",
     )
 
     st.divider()
-    st.caption("ALIA AI • Powered by Gemini")
+    st.caption("ALIA AI • Powered by Gemini & SmolLM2")
     st.caption("AI can make mistakes. Verify important information.")
 
 st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
@@ -571,10 +615,10 @@ components.html(
 )
 
 # =========================================================
-# 11. STREAMLIT NATIVE ST.CHAT_INPUT (BUG-FREE & NEVER OFF GRID)
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT
 # =========================================================
 
-prompt_text = st.native_chat_input if hasattr(st, "native_chat_input") else st.chat_input("Ask ALIA AI...")
+prompt_text = st.chat_input("Ask ALIA AI...")
 
 final_prompt = None
 if prompt_text and prompt_text.strip():
@@ -629,7 +673,7 @@ if final_prompt:
                             conversation=conversation, tools=tools
                         )
                 except Exception as api_err:
-                    st.toast("⚡ Switching to Offline Fallback Mode...")
+                    st.toast("⚡ Switching to Offline SmolLM2 Mode...")
                     response_stream = get_offline_response(conversation)
 
             for chunk in response_stream:
