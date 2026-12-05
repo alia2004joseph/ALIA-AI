@@ -1,6 +1,6 @@
 # ALIA AI
 
-A Streamlit chat assistant with Gemini-powered online responses and a local SmolLM2 fallback. It supports image input, optional web search, chat history for the current Streamlit session, and a responsive dark interface.
+A Streamlit chat assistant with Gemini-powered online responses and a local SmolLM2 fallback. It supports image input, internal web search, chat history for the current Streamlit session, and a responsive dark interface.
 
 ## Requirements
 
@@ -52,11 +52,11 @@ streamlit run app.py
 1. Push this project to a GitHub repository.
 2. Create/select the app in Streamlit Community Cloud and set the entry point to `app.py`.
 3. Add the five `GEMINI_KEY_1` through `GEMINI_KEY_5` values in the app's Streamlit Secrets settings (TOML format).
-4. Deploy and test text chat, image upload, and optional search.
+4. Deploy and test text chat, image upload, and current-information answers.
 
 ## Notes about the recovered source
 
-- The app currently requests the model ID `gemini-3.5-flash`. Confirm that this model ID is available to your Gemini API project; change it to a currently supported model if necessary.
-- With **Search the web** enabled, online Gemini responses use Gemini's Google Search tool. Offline/local responses use DuckDuckGo search results as context and do not consume Gemini API quota; web search still requires an internet connection and may be rate-limited by the search provider.
-- Questions about today's date/day use the app server's local clock and do not require a search or Gemini API key.
+- The app currently requests the model ID `gemini-2.5-flash`. Confirm that this model ID is available to your Gemini API project.
+- Web search runs internally for online and offline answers; search controls, raw results, and source lists are not shown in the chat. Offline/local search uses recent DuckDuckGo results and does not consume Gemini API quota, but requires an internet connection and may be rate-limited.
+- Current-information questions use recent results when available. If a current answer cannot be verified, the app says so rather than relying on stale local-model knowledge. Questions about today's date/day use the app server's local clock.
 - Chat history is held in Streamlit session state and is not persisted to a database.
