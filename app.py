@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
@@ -274,23 +275,36 @@ if "offline_mode_toggle" not in st.session_state:
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
-You are ALIA AI.
+You are Alia, a professional and helpful AI assistant.
 
-You are a professional, intelligent and helpful AI assistant.
-
-Your name is ALIA AI.
+If asked your name, reply exactly: "I am Alia." Never claim or invent a different name.
 
 You help users with programming, engineering, learning, research, writing, explanations, problem solving, and general questions.
-Always identify yourself as ALIA AI. Be professional, clear, and conversational.
+Be professional, clear, and conversational.
 """
 
 OFFLINE_SYSTEM_INSTRUCTION = """
-You are ALIA AI, a helpful and professional assistant.
+You are Alia, a helpful and professional assistant.
+If asked your name, reply exactly: "I am Alia." Never claim or invent a different name.
 Answer the user's latest question directly and accurately. Use the conversation history only when it is relevant.
 For simple questions, respond briefly. For explanations, use clear steps and a small relevant example.
 Do not invent a conversation, prepend speaker labels, or repeat the user's question.
 If you are unsure, say so plainly. You are offline, so do not claim to have searched the web or accessed current information.
 """
+
+ASSISTANT_NAME_RESPONSE = "I am Alia."
+
+
+def is_assistant_name_question(prompt):
+    normalized_prompt = re.sub(r"\s+", " ", prompt.casefold()).replace("’", "'").strip()
+    return bool(
+        re.search(
+            r"\b(?:what(?:'s| is) your name|what (?:should|can|do) i call you|"
+            r"may i know your name|tell me your name|who are you|who am i speaking to)\b",
+            normalized_prompt,
+        )
+    )
+
 
 MODEL_NAME = "gemini-2.5-flash"
 
@@ -874,23 +888,26 @@ if final_prompt:
         full_response = ""
 
         try:
-            is_offline = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
-
-            if is_offline:
-                response_stream = get_offline_response(conversation)
+            if is_assistant_name_question(final_prompt):
+                response_stream = [{"text": ASSISTANT_NAME_RESPONSE}]
             else:
-                try:
-                    if image_to_show is not None:
-                        response_stream = get_image_response(
-                            prompt=final_prompt, image=image_to_show, tools=tools
-                        )
-                    else:
-                        response_stream = get_text_response(
-                            conversation=conversation, tools=tools
-                        )
-                except Exception as api_err:
-                    st.toast("⚡ Switching to Offline SmolLM2 Mode...")
+                is_offline = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
+
+                if is_offline:
                     response_stream = get_offline_response(conversation)
+                else:
+                    try:
+                        if image_to_show is not None:
+                            response_stream = get_image_response(
+                                prompt=final_prompt, image=image_to_show, tools=tools
+                            )
+                        else:
+                            response_stream = get_text_response(
+                                conversation=conversation, tools=tools
+                            )
+                    except Exception as api_err:
+                        st.toast("⚡ Switching to Offline SmolLM2 Mode...")
+                        response_stream = get_offline_response(conversation)
 
             for chunk in response_stream:
                 chunk_text = ""
