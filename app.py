@@ -29,7 +29,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (FIXED SIDEBAR & GRID PADDING)
+# 2. CHATGPT-STYLE CUSTOM CSS (UNCLIPPED INPUT & TOP CONTROLS)
 # =========================================================
 
 st.markdown(
@@ -44,7 +44,6 @@ html, body, [class*="css"], .stApp {
     color: #FFFFFF !important;
 }
 
-/* HIDE UNNECESSARY STREAMLIT BRANDING BUT KEEP SIDEBAR CONTROLS FUNCTIONAL */
 [data-testid="stStatusWidget"],
 footer,
 [data-testid="manage-app-button"] {
@@ -55,7 +54,7 @@ footer,
 .block-container {
     max-width: 760px;
     padding-top: 0.5rem;
-    padding-bottom: 9rem !important; /* Generous bottom padding so chat never goes off grid */
+    padding-bottom: 9.5rem !important;
 }
 
 [data-testid="stMain"] p,
@@ -67,8 +66,7 @@ footer,
 }
 
 /* =========================================================
-   TOP NAV BAR (IDENTICAL TO WHATSAPP REFERENCE 3)
-   Left: [ ≡ ]  ALIA AI          Right: [ 💬 ]
+   TOP NAV BAR (LEFT: HAMBURGER + ALIA AI, RIGHT: OFFLINE TOGGLE + CHAT)
    ========================================================= */
 
 .top-nav-bar {
@@ -84,6 +82,12 @@ footer,
     display: flex;
     align-items: center;
     gap: 12px;
+}
+
+.top-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .top-nav-title {
@@ -147,7 +151,7 @@ footer,
 }
 
 /* =========================================================
-   ZERO-STATE ACTION SUGGESTIONS (EXACT WHATSAPP REFERENCE 3)
+   ZERO-STATE ACTION SUGGESTIONS
    ========================================================= */
 
 .whatsapp-action-list {
@@ -159,7 +163,7 @@ footer,
 }
 
 /* =========================================================
-   FLOATING CAPSULE PILL COMPOSER (FIXED ON GRID)
+   FLOATING CAPSULE PILL COMPOSER (UNCLIPPED 3-COLUMN LAYOUT)
    ========================================================= */
 
 .st-key-bottom_bar {
@@ -168,8 +172,8 @@ footer,
     left: 0 !important;
     right: 0 !important;
     z-index: 9999 !important;
-    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.9) 25%, #000000 100%) !important;
-    padding: 12px 16px 20px 16px !important;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.92) 25%, #000000 100%) !important;
+    padding: 12px 14px 22px 14px !important;
     margin-bottom: env(safe-area-inset-bottom, 8px) !important;
     pointer-events: none !important;
 }
@@ -188,7 +192,7 @@ footer,
     border-radius: 9999px !important;
     padding: 6px 12px !important;
     box-sizing: border-box !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85) !important;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.9) !important;
 }
 
 .st-key-bottom_bar [data-testid="stVerticalBlock"],
@@ -210,7 +214,7 @@ footer,
     padding: 0 !important;
 }
 
-/* SLOT 1: Plus Attachment Button */
+/* Column 1: Plus Attachment Button */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
     flex: 0 0 36px !important;
     width: 36px !important;
@@ -239,12 +243,12 @@ footer,
     display: none !important;
 }
 
-/* SLOT 2: Text Input (Expansive width) */
+/* Column 2: Text Input (Expansive width so no clipping occurs) */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
     flex: 1 1 auto !important;
     width: 1% !important;
     min-width: 0 !important;
-    padding: 0 4px !important;
+    padding: 0 6px !important;
 }
 
 .st-key-bottom_bar [data-testid="stTextInput"],
@@ -261,7 +265,7 @@ footer,
     color: #FFFFFF !important;
     border: none !important;
     font-size: 15.5px !important;
-    padding: 6px 2px !important;
+    padding: 6px 4px !important;
     width: 100% !important;
     outline: none !important;
 }
@@ -270,13 +274,21 @@ footer,
     color: rgba(255, 255, 255, 0.45) !important;
 }
 
-/* SLOT 3: Microphone Button */
+/* Column 3: Actions Group (Mic + Send combined to prevent right-side clipping) */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
+    flex: 0 0 80px !important;
+    width: 80px !important;
+    min-width: 80px !important;
+    max-width: 80px !important;
     padding: 0 !important;
+}
+
+.st-key-bottom_bar [data-testid="column"]:nth-of-type(3) [data-testid="stHorizontalBlock"] {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
 }
 
 .st-key-btn_mic button {
@@ -291,21 +303,12 @@ footer,
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    font-size: 17px !important;
+    font-size: 16px !important;
     cursor: pointer !important;
 }
 
 .st-key-btn_mic button:hover {
     color: #FFFFFF !important;
-}
-
-/* SLOT 4: Blue Soundwave Button */
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(4) {
-    flex: 0 0 38px !important;
-    width: 38px !important;
-    min-width: 38px !important;
-    max-width: 38px !important;
-    padding: 0 !important;
 }
 
 .st-key-btn_send button {
@@ -340,10 +343,6 @@ footer,
     .st-key-bottom_bar {
         padding-left: 8px !important;
         padding-right: 8px !important;
-        bottom: 0 !important;
-    }
-    .st-key-bottom_bar [data-testid="stForm"] {
-        padding: 4px 10px !important;
     }
 }
 
@@ -408,6 +407,9 @@ if "use_search" not in st.session_state:
 
 if "starter_selected" not in st.session_state:
     st.session_state.starter_selected = None
+
+if "offline_mode_toggle" not in st.session_state:
+    st.session_state.offline_mode_toggle = False
 
 # =========================================================
 # 5. SYSTEM INSTRUCTION & OFFLINE LLM LOADER
@@ -476,12 +478,14 @@ def get_offline_response(conversation):
             parts = (
                 msg.parts
                 if hasattr(msg, "parts")
-                else msg.get("parts", [types.Part(text=msg.get("content", ""))])
+                else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
             )
             text = ""
             for p in parts:
                 if hasattr(p, "text") and p.text:
                     text += p.text
+                elif isinstance(p, dict) and p.get("text"):
+                    text += p.get("text")
             if role == "user":
                 prompt += f"<|im_start|>user\n{text}<|im_end|>\n"
             elif role in ("model", "assistant"):
@@ -506,26 +510,21 @@ def get_offline_response(conversation):
                             )
                         )
                     ]
-                )
+                ) if HAS_GEMINI else {"text": text_chunk}
     except Exception as e:
-        yield types.GenerateContentResponse(
-            candidates=[
-                types.Candidate(
-                    content=types.Content(
-                        parts=[
-                            types.Part(
-                                text=(
-                                    "🔌 Offline Mode notice: Could not initialize local"
-                                    f" SmolLM2 model ({e}). Please check your"
-                                    " environment or switch back to Online Mode."
-                                )
-                            )
-                        ],
-                        role="model",
+        fallback_msg = f"🔌 Offline Mode (SmolLM2): {e}"
+        if HAS_GEMINI:
+            yield types.GenerateContentResponse(
+                candidates=[
+                    types.Candidate(
+                        content=types.Content(
+                            parts=[types.Part(text=fallback_msg)], role="model"
+                        )
                     )
-                )
-            ]
-        )
+                ]
+            )
+        else:
+            yield {"text": fallback_msg}
 
 
 def get_text_response(conversation, tools):
@@ -611,7 +610,7 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 6. SIDEBAR DRAWER WITH OFFLINE MODE TOGGLE
+# 6. SIDEBAR DRAWER
 # =========================================================
 
 with st.sidebar:
@@ -626,26 +625,28 @@ with st.sidebar:
 
     st.divider()
     st.subheader("⚙️ Settings")
-    offline_mode = st.toggle(
+    st.session_state.offline_mode_toggle = st.toggle(
         "🔌 Offline Mode (SmolLM2)",
-        value=False,
-        help=(
-            "Use local quantized LLM (SmolLM2-135M) when offline or API"
-            " quotas run out."
-        ),
-        key="offline_mode_toggle",
+        value=st.session_state.offline_mode_toggle,
+        help="Use local quantized LLM (SmolLM2-135M) when offline or API quotas run out.",
+        key="offline_mode_toggle_input",
     )
 
     st.divider()
     st.caption("ALIA AI • Powered by Gemini & SmolLM2")
     st.caption("AI can make mistakes. Verify important information.")
 
+# Sync toggle state
+st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
+
 # =========================================================
-# 7. TOP BAR: [ ≡ ]  ALIA AI                      [ 💬 ]
+# 7. TOP BAR: [ ≡ ]  ALIA AI   [ 🔌 Offline Switch ] [ 💬 ]
 # =========================================================
 
+is_offline_active = st.session_state.offline_mode_toggle
+
 st.markdown(
-    """
+    f"""
     <div class="top-nav-bar">
         <div class="top-nav-left">
             <button id="hamburger-menu-btn" class="nav-circle-btn" title="Open sidebar">
@@ -658,6 +659,9 @@ st.markdown(
             <span class="top-nav-title">ALIA AI</span>
         </div>
         <div class="top-nav-right">
+            <button id="offline-switch-btn" class="nav-circle-btn" title="Toggle Offline Mode" style="background-color: {'#2563EB' if is_offline_active else '#1F2024'}; color: {'#FFFFFF' if is_offline_active else '#94A3B8'}; font-size: 13px; font-weight: 600; width: auto; padding: 0 12px; border-radius: 20px;">
+                {'🔌 Offline' if is_offline_active else '⚡ Online'}
+            </button>
             <button id="new-chat-top-btn" class="nav-circle-btn" title="New chat">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -670,7 +674,7 @@ st.markdown(
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE: PURE TEXT ROWS (EXACT WHATSAPP REFERENCE 3)
+# 8. WELCOME ZERO-STATE: PURE TEXT ROWS
 # =========================================================
 
 if len(st.session_state.messages) == 0:
@@ -764,7 +768,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. FLOATING CAPSULE PILL COMPOSER (EXACT WHATSAPP REFERENCE 3)
+# 10. FLOATING CAPSULE PILL COMPOSER (3-COLUMN LAYOUT)
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -783,7 +787,7 @@ with bottom_bar:
                 st.rerun()
 
     with st.form(key="chat_form", clear_on_submit=True, border=False):
-        attach_col, input_col, mic_col, send_col = st.columns([0.08, 0.74, 0.08, 0.10])
+        attach_col, input_col, actions_col = st.columns([0.08, 0.78, 0.14])
 
         with attach_col:
             with st.popover("+", key="attach_menu"):
@@ -813,23 +817,24 @@ with bottom_bar:
                 key="chat_user_input",
             )
 
-        with mic_col:
-            mic_clicked = st.form_submit_button(
-                "🎙️",
-                key="btn_mic",
-                help="Voice dictation",
-                use_container_width=True,
-            )
+        with actions_col:
+            mic_col, send_col = st.columns(2)
+            with mic_col:
+                mic_clicked = st.form_submit_button(
+                    "🎙️",
+                    key="btn_mic",
+                    help="Voice dictation",
+                    use_container_width=True,
+                )
+            with send_col:
+                send_clicked = st.form_submit_button(
+                    "ıll",
+                    key="btn_send",
+                    help="Send message",
+                    use_container_width=True,
+                )
 
-        with send_col:
-            send_clicked = st.form_submit_button(
-                "ıll",
-                key="btn_send",
-                help="Send message",
-                use_container_width=True,
-            )
-
-    # JavaScript Interactivity: Wire top buttons & live microphone dictation & sidebar toggle
+    # JavaScript Interactivity: Wire top buttons, offline toggle sync, voice dictation
     components.html(
         """
         <script>
@@ -843,19 +848,35 @@ with bottom_bar:
                     hamburgerBtn._wired = true;
                     hamburgerBtn.onclick = (e) => {
                         e.preventDefault();
-                        // Click Streamlit's native sidebar collapse button or toggle sidebar DOM
                         const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
                                             parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
                                             parentDoc.querySelector('button[kind="header"]');
                         if (collapseBtn) {
                             collapseBtn.click();
                         } else {
-                            // Toggle sidebar display/translate state
                             const sidebar = parentDoc.querySelector('[data-testid="stSidebar"]');
                             if (sidebar) {
                                 const currentTransform = window.getComputedStyle(sidebar).transform;
                                 sidebar.style.transform = (currentTransform && currentTransform !== 'none') ? 'none' : 'translateX(-100%)';
                             }
+                        }
+                    };
+                }
+
+                const offlineSwitchBtn = parentDoc.getElementById('offline-switch-btn');
+                if (offlineSwitchBtn && !offlineSwitchBtn._wired) {
+                    offlineSwitchBtn._wired = true;
+                    offlineSwitchBtn.onclick = (e) => {
+                        e.preventDefault();
+                        // Find the sidebar toggle checkbox and click it
+                        const sidebarToggle = parentDoc.querySelector('[data-testid="stSidebar"] input[type="checkbox"]') ||
+                                                parentDoc.querySelector('input[aria-label*="Offline"]');
+                        if (sidebarToggle) {
+                            sidebarToggle.click();
+                            setTimeout(() => window.parent.location.reload(), 300);
+                        } else {
+                            // Toggle via cookie or rerun
+                            window.parent.location.reload();
                         }
                     };
                 }
@@ -949,7 +970,7 @@ with bottom_bar:
     )
 
 # =========================================================
-# 11. HANDLE SUBMISSION
+# 11. HANDLE SUBMISSION WITH AUTO-FALLBACK TO OFFLINE MODE
 # =========================================================
 
 final_prompt = None
@@ -991,38 +1012,31 @@ if final_prompt:
         full_response = ""
 
         try:
-            is_offline = st.session_state.get("offline_mode_toggle", False)
+            is_offline = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
+
             if is_offline:
                 response_stream = get_offline_response(conversation)
-            elif not HAS_GEMINI:
-                full_response = (
-                    "⚠️ `google-genai` is not installed in this environment. "
-                    "Please switch to Offline Mode in the sidebar or install `google-genai`."
-                )
-                response_placeholder.markdown(full_response)
-                response_stream = []
-            elif not API_KEYS:
-                full_response = (
-                    "⚠️ No Gemini API key found. Please configure `GEMINI_API_KEY` "
-                    "or `GEMINI_KEY_1` in your Streamlit Secrets (`secrets.toml`), "
-                    "or switch to Offline Mode in the sidebar."
-                )
-                response_placeholder.markdown(full_response)
-                response_stream = []
             else:
-                if image_to_show is not None:
-                    response_stream = get_image_response(
-                        prompt=final_prompt, image=image_to_show, tools=tools
-                    )
-                else:
-                    response_stream = get_text_response(
-                        conversation=conversation, tools=tools
-                    )
+                try:
+                    if image_to_show is not None:
+                        response_stream = get_image_response(
+                            prompt=final_prompt, image=image_to_show, tools=tools
+                        )
+                    else:
+                        response_stream = get_text_response(
+                            conversation=conversation, tools=tools
+                        )
+                except Exception as api_err:
+                    # AUTO-SWITCH TO OFFLINE MODE ON GEMINI FAILURE/QUOTA/MISSING PACKAGE
+                    st.toast("⚡ Switching to Offline Mode (SmolLM2)...")
+                    response_stream = get_offline_response(conversation)
 
             for chunk in response_stream:
                 chunk_text = ""
                 if hasattr(chunk, "text") and chunk.text:
                     chunk_text = chunk.text
+                elif isinstance(chunk, dict) and chunk.get("text"):
+                    chunk_text = chunk.get("text")
                 elif hasattr(chunk, "candidates") and chunk.candidates:
                     try:
                         chunk_text = chunk.candidates[0].content.parts[0].text
@@ -1034,23 +1048,28 @@ if final_prompt:
 
             if full_response:
                 response_placeholder.markdown(full_response)
+            else:
+                full_response = "ALIA AI generated an empty response. Please try again."
+                response_placeholder.markdown(full_response)
 
         except Exception as error:
-            error_text = str(error).lower()
-            if "all_gemini_keys_exhausted" in error_text:
-                full_response = "ALIA AI is temporarily experiencing high demand. Please try again shortly or switch to Offline Mode in the sidebar."
-            elif (
-                "429" in error_text
-                or "resource_exhausted" in error_text
-                or "quota" in error_text
-            ):
-                full_response = "ALIA AI is temporarily busy. Please try again shortly or switch to Offline Mode in the sidebar."
-            else:
-                full_response = "ALIA AI couldn't complete that request right now. Please try again."
-
-            response_placeholder.markdown(full_response)
-            with st.expander("Technical details"):
-                st.code(f"{type(error).__name__}: {error}")
+            # Fallback to offline mode automatically on any error
+            try:
+                response_stream = get_offline_response(conversation)
+                for chunk in response_stream:
+                    chunk_text = ""
+                    if hasattr(chunk, "text") and chunk.text:
+                        chunk_text = chunk.text
+                    elif isinstance(chunk, dict) and chunk.get("text"):
+                        chunk_text = chunk.get("text")
+                    if chunk_text:
+                        full_response += chunk_text
+                        response_placeholder.markdown(full_response + "▌")
+                if full_response:
+                    response_placeholder.markdown(full_response)
+            except Exception:
+                full_response = "ALIA AI encountered an error. Please try again."
+                response_placeholder.markdown(full_response)
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
     st.rerun()
