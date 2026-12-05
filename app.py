@@ -28,7 +28,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (CUSTOM SLIDE-OUT DRAWER & TOP BAR)
+# 2. CHATGPT-STYLE CUSTOM CSS (BORDERLESS TEXT SUGGESTIONS & TOP BAR)
 # =========================================================
 
 st.markdown(
@@ -121,6 +121,37 @@ footer,
 .nav-circle-btn:hover {
     background-color: #2A2B30;
     color: #FFFFFF;
+}
+
+/* STYLE STARTER SUGGESTION BUTTONS AS PURE TEXT ROWS */
+.stButton > button {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #FFFFFF !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    padding: 10px 4px !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    width: 100% !important;
+    border-radius: 8px !important;
+    transition: background 0.15s ease !important;
+}
+
+.stButton > button:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* SIDEBAR DRAWER */
+[data-testid="stSidebar"] {
+    background-color: #121316 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
 }
 
 /* CHAT MESSAGES */
@@ -433,27 +464,7 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 6. SIDEBAR DRAWER (HANDLED VIA CUSTOM HTML OVERLAY)
-# =========================================================
-
-if st.sidebar.button("＋ New Chat", key="sidebar_new_chat"):
-    st.session_state.messages = []
-    st.session_state.pending_image = None
-    st.session_state.starter_selected = None
-    st.rerun()
-
-st.sidebar.divider()
-st.session_state.offline_mode_toggle = st.sidebar.toggle(
-    "🔌 Offline Mode (SmolLM2)",
-    value=st.session_state.offline_mode_toggle,
-    help="Use local SmolLM2-135M model when offline.",
-    key="offline_mode_toggle_input",
-)
-
-st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
-
-# =========================================================
-# 7. FIXED TOP BAR & CUSTOM SLIDE-OUT DRAWER
+# 6. FIXED TOP BAR & CUSTOM SLIDE-OUT DRAWER
 # =========================================================
 
 is_offline_active = st.session_state.offline_mode_toggle
@@ -497,6 +508,12 @@ st.markdown(
             <button id="drawer-new-chat" style="background:rgba(255,255,255,0.06);color:#FFFFFF;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:10px;">
                 <span>＋</span> New Chat
             </button>
+            <div style="margin-top:12px;">
+                <label style="font-size:13px;color:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+                    <span>🔌 Offline Mode</span>
+                    <input type="checkbox" id="drawer-offline-toggle" {'checked' if is_offline_active else ''} style="width:16px;height:16px;cursor:pointer;">
+                </label>
+            </div>
             <div style="margin-top:auto;font-size:12px;color:rgba(255,255,255,0.4);line-height:1.5;">
                 <p style="font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:4px;">ALIA AI Assistant</p>
                 <p>Powered by Gemini &amp; SmolLM2.</p>
@@ -508,42 +525,42 @@ st.markdown(
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE
+# 7.5 FILE UPLOAD ATTACHMENT BAR (THE "+" BUTTON)
+# =========================================================
+
+col_plus, col_input_space = st.columns([0.08, 0.92])
+with col_plus:
+    uploaded_file = st.file_uploader(
+        "＋", type=["png", "jpg", "jpeg", "pdf", "txt", "csv"], key="file_upload_plus", label_visibility="collapsed"
+    )
+    if uploaded_file is not None:
+        if uploaded_file.type.startswith("image/"):
+            st.session_state.pending_image = Image.open(uploaded_file)
+            st.toast("🖼️ Image attached successfully!")
+        else:
+            file_bytes = uploaded_file.read()
+            st.session_state.pending_image = None
+            st.session_state.starter_selected = f"Analyze the uploaded file '{uploaded_file.name}'."
+            st.toast(f"📄 File '{uploaded_file.name}' attached!")
+
+if st.session_state.pending_image is not None:
+    st.markdown('<div class="pending-image-badge">🖼️ Image attached</div>', unsafe_allow_html=True)
+
+# =========================================================
+# 8. WELCOME ZERO-STATE (WORKING SUGGESTION BUTTONS)
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    components.html(
-        """
-        <div style="font-family:'Plus Jakarta Sans',sans-serif;background:transparent;padding:0 4px;margin-top:28vh;">
-            <div onclick="selectPrompt('Create a vivid, creative visual concept description for an artistic sticker design.')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
-                <span style="font-size:20px;width:28px;text-align:center;">🖼️</span>
-                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Create an image or sticker</span>
-            </div>
-            <div onclick="selectPrompt('Help me write and refine a crisp, engaging introduction for a technology article.')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
-                <span style="font-size:20px;width:28px;text-align:center;">✏️</span>
-                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Write or edit</span>
-            </div>
-            <div onclick="selectPrompt('What are best practices for building real-time streaming APIs with clean error handling?')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
-                <span style="font-size:20px;width:28px;text-align:center;">⟨ ⟩</span>
-                <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Code review or debug</span>
-            </div>
-        </div>
-        <script>
-        function selectPrompt(text) {
-            try {
-                const parentDoc = window.parent.document;
-                const inputEl = parentDoc.querySelector('textarea[data-testid="stChatInput"]');
-                if (inputEl) {
-                    inputEl.value = text;
-                    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            } catch(e) {}
-        }
-        </script>
-        """,
-        height=180,
-    )
+    st.markdown('<div style="margin-top: 18vh;"></div>', unsafe_allow_html=True)
+    if st.button("🖼️  Create an image or sticker", key="sug_img"):
+        st.session_state.starter_selected = "Create a vivid, creative visual concept description for an artistic sticker design."
+        st.rerun()
+    if st.button("✏️  Write or edit", key="sug_write"):
+        st.session_state.starter_selected = "Help me write and refine a crisp, engaging introduction for a technology article."
+        st.rerun()
+    if st.button("⟨ ⟩  Code review or debug", key="sug_code"):
+        st.session_state.starter_selected = "What are best practices for building real-time streaming APIs with clean error handling?"
+        st.rerun()
 
 # =========================================================
 # 9. DISPLAY CHAT HISTORY
@@ -600,7 +617,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. JAVASCRIPT INTERACTIVITY (CUSTOM DRAWER & ROBUST VOICE MIC)
+# 10. JAVASCRIPT INTERACTIVITY (DRAWER & VOICE MIC)
 # =========================================================
 
 components.html(
@@ -615,6 +632,7 @@ components.html(
             const drawerOverlay = parentDoc.getElementById('custom-drawer-overlay');
             const closeDrawerBtn = parentDoc.getElementById('close-drawer-btn');
             const drawerNewChat = parentDoc.getElementById('drawer-new-chat');
+            const drawerOfflineToggle = parentDoc.getElementById('drawer-offline-toggle');
 
             if (drawerBtn && drawerOverlay && !drawerBtn._wired) {
                 drawerBtn._wired = true;
@@ -645,13 +663,14 @@ components.html(
                 drawerNewChat._wired = true;
                 drawerNewChat.onclick = (e) => {
                     e.preventDefault();
-                    const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
-                                            parentDoc.querySelector('[data-testid="stSidebar"] button');
-                    if (newChatSidebar) {
-                        newChatSidebar.click();
-                    } else {
-                        window.parent.location.reload();
-                    }
+                    window.parent.location.reload();
+                };
+            }
+
+            if (drawerOfflineToggle && !drawerOfflineToggle._wired) {
+                drawerOfflineToggle._wired = true;
+                drawerOfflineToggle.onchange = (e) => {
+                    window.parent.location.reload();
                 };
             }
 
@@ -669,13 +688,7 @@ components.html(
                 newChatTopBtn._wired = true;
                 newChatTopBtn.onclick = (e) => {
                     e.preventDefault();
-                    const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
-                                            parentDoc.querySelector('[data-testid="stSidebar"] button');
-                    if (newChatSidebar) {
-                        newChatSidebar.click();
-                    } else {
-                        window.parent.location.reload();
-                    }
+                    window.parent.location.reload();
                 };
             }
 
@@ -753,7 +766,7 @@ components.html(
 )
 
 # =========================================================
-# 11. STREAMLIT NATIVE ST.CHAT_INPUT WITH PROFESSIONAL LOADER
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT
 # =========================================================
 
 prompt_text = st.chat_input("Ask ALIA AI...")
