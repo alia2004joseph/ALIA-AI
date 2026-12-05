@@ -24,11 +24,11 @@ st.set_page_config(
     page_title="ALIA AI",
     page_icon="A",
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="collapsed",
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (FIXED TOP BAR & PROFESSIONAL UI)
+# 2. CHATGPT-STYLE CUSTOM CSS (CUSTOM SLIDE-OUT DRAWER & TOP BAR)
 # =========================================================
 
 st.markdown(
@@ -52,7 +52,7 @@ footer,
 
 .block-container {
     max-width: 760px;
-    padding-top: 4.5rem !important; /* Generous top padding so top nav bar never overlaps chat */
+    padding-top: 4.5rem !important;
     padding-bottom: 7.5rem !important;
 }
 
@@ -65,7 +65,7 @@ footer,
 }
 
 /* =========================================================
-   FIXED TOP NAV BAR (ALWAYS VISIBLE AT VERY TOP)
+   FIXED TOP NAV BAR
    ========================================================= */
 
 .top-nav-bar {
@@ -123,25 +123,6 @@ footer,
     color: #FFFFFF;
 }
 
-/* SIDEBAR DRAWER */
-[data-testid="stSidebar"] {
-    background-color: #121316 !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
-}
-
-[data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
-}
-
-[data-testid="stSidebar"] .stButton button {
-    background-color: rgba(255, 255, 255, 0.05) !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 24px !important;
-    font-weight: 500 !important;
-    min-height: 42px;
-}
-
 /* CHAT MESSAGES */
 [data-testid="stChatMessage"] {
     background-color: transparent !important;
@@ -176,7 +157,7 @@ footer,
     border-radius: 50% !important;
 }
 
-/* PROFESSIONAL MODERN THINKING PULSE (NO EMOJIS) */
+/* MODERN THINKING PULSE */
 @keyframes modern-pulse {
     0%, 100% { transform: scale(0.8); opacity: 0.4; }
     50% { transform: scale(1.2); opacity: 1; }
@@ -289,7 +270,6 @@ def load_offline_model():
 
 def get_offline_response(conversation):
     try:
-        # Check if greeting
         last_user_msg = ""
         for msg in reversed(conversation):
             parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
@@ -453,36 +433,27 @@ def get_image_response(prompt, image, tools):
 
 
 # =========================================================
-# 6. SIDEBAR DRAWER
+# 6. SIDEBAR DRAWER (HANDLED VIA CUSTOM HTML OVERLAY)
 # =========================================================
 
-with st.sidebar:
-    st.markdown('<div class="top-brand">ALIA AI</div>', unsafe_allow_html=True)
-    st.caption("Intelligent Assistant")
+if st.sidebar.button("＋ New Chat", key="sidebar_new_chat"):
+    st.session_state.messages = []
+    st.session_state.pending_image = None
+    st.session_state.starter_selected = None
+    st.rerun()
 
-    if st.button("＋ New Chat", use_container_width=True, key="sidebar_new_chat"):
-        st.session_state.messages = []
-        st.session_state.pending_image = None
-        st.session_state.starter_selected = None
-        st.rerun()
-
-    st.divider()
-    st.subheader("⚙️ Settings")
-    st.session_state.offline_mode_toggle = st.toggle(
-        "🔌 Offline Mode (SmolLM2)",
-        value=st.session_state.offline_mode_toggle,
-        help="Use local SmolLM2-135M model when offline.",
-        key="offline_mode_toggle_input",
-    )
-
-    st.divider()
-    st.caption("ALIA AI • Powered by Gemini & SmolLM2")
-    st.caption("AI can make mistakes. Verify important information.")
+st.sidebar.divider()
+st.session_state.offline_mode_toggle = st.sidebar.toggle(
+    "🔌 Offline Mode (SmolLM2)",
+    value=st.session_state.offline_mode_toggle,
+    help="Use local SmolLM2-135M model when offline.",
+    key="offline_mode_toggle_input",
+)
 
 st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
 
 # =========================================================
-# 7. FIXED TOP BAR (HAMBURGER, ALIA AI, VOICE MIC, OFFLINE SWITCH, NEW CHAT)
+# 7. FIXED TOP BAR & CUSTOM SLIDE-OUT DRAWER
 # =========================================================
 
 is_offline_active = st.session_state.offline_mode_toggle
@@ -491,7 +462,7 @@ st.markdown(
     f"""
     <div class="top-nav-bar">
         <div class="top-nav-left">
-            <button id="hamburger-menu-btn" class="nav-circle-btn" title="Open sidebar">
+            <button id="custom-drawer-btn" class="nav-circle-btn" title="Open menu">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="3" y1="12" x2="21" y2="12"></line>
                     <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -512,6 +483,24 @@ st.markdown(
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
             </button>
+        </div>
+    </div>
+
+    <!-- CUSTOM SLIDE-OUT DRAWER OVERLAY -->
+    <div id="custom-drawer-overlay" style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);">
+        <div id="custom-drawer-panel" style="position:absolute;top:0;left:0;bottom:0;width:280px;background:#121316;border-right:1px solid rgba(255,255,255,0.08);padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:between;">
+                <span style="font-size:18px;font-weight:700;color:#FFFFFF;">ALIA AI Menu</span>
+                <button id="close-drawer-btn" style="background:transparent;border:none;color:#94A3B8;font-size:22px;cursor:pointer;margin-left:auto;">✕</button>
+            </div>
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:0;">
+            <button id="drawer-new-chat" style="background:rgba(255,255,255,0.06);color:#FFFFFF;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:10px;">
+                <span>＋</span> New Chat
+            </button>
+            <div style="margin-top:auto;font-size:12px;color:rgba(255,255,255,0.4);line-height:1.5;">
+                <p style="font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:4px;">ALIA AI Assistant</p>
+                <p>Powered by Gemini &amp; SmolLM2.</p>
+            </div>
         </div>
     </div>
     """,
@@ -611,7 +600,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. JAVASCRIPT INTERACTIVITY (SIDEBAR, VOICE MIC, REBOOT)
+# 10. JAVASCRIPT INTERACTIVITY (CUSTOM DRAWER & ROBUST VOICE MIC)
 # =========================================================
 
 components.html(
@@ -622,22 +611,46 @@ components.html(
             const parentDoc = window.parent.document;
             if (!parentDoc) return;
 
-            const hamburgerBtn = parentDoc.getElementById('hamburger-menu-btn');
-            if (hamburgerBtn && !hamburgerBtn._wired) {
-                hamburgerBtn._wired = true;
-                hamburgerBtn.onclick = (e) => {
+            const drawerBtn = parentDoc.getElementById('custom-drawer-btn');
+            const drawerOverlay = parentDoc.getElementById('custom-drawer-overlay');
+            const closeDrawerBtn = parentDoc.getElementById('close-drawer-btn');
+            const drawerNewChat = parentDoc.getElementById('drawer-new-chat');
+
+            if (drawerBtn && drawerOverlay && !drawerBtn._wired) {
+                drawerBtn._wired = true;
+                drawerBtn.onclick = (e) => {
                     e.preventDefault();
-                    const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
-                                        parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
-                                        parentDoc.querySelector('button[kind="header"]');
-                    if (collapseBtn) {
-                        collapseBtn.click();
+                    drawerOverlay.style.display = 'block';
+                };
+            }
+
+            if (closeDrawerBtn && drawerOverlay && !closeDrawerBtn._wired) {
+                closeDrawerBtn._wired = true;
+                closeDrawerBtn.onclick = (e) => {
+                    e.preventDefault();
+                    drawerOverlay.style.display = 'none';
+                };
+            }
+
+            if (drawerOverlay && !drawerOverlay._clickWired) {
+                drawerOverlay._clickWired = true;
+                drawerOverlay.onclick = (e) => {
+                    if (e.target === drawerOverlay) {
+                        drawerOverlay.style.display = 'none';
+                    }
+                };
+            }
+
+            if (drawerNewChat && !drawerNewChat._wired) {
+                drawerNewChat._wired = true;
+                drawerNewChat.onclick = (e) => {
+                    e.preventDefault();
+                    const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
+                                            parentDoc.querySelector('[data-testid="stSidebar"] button');
+                    if (newChatSidebar) {
+                        newChatSidebar.click();
                     } else {
-                        const sidebar = parentDoc.querySelector('[data-testid="stSidebar"]');
-                        if (sidebar) {
-                            const currentTransform = window.getComputedStyle(sidebar).transform;
-                            sidebar.style.transform = (currentTransform && currentTransform !== 'none') ? 'none' : 'translateX(-100%)';
-                        }
+                        window.parent.location.reload();
                     }
                 };
             }
@@ -679,7 +692,7 @@ components.html(
 
                     const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
                     if (!SpeechRec) {
-                        alert('Voice dictation is supported in Chrome, Edge, and Safari.');
+                        alert('Voice dictation is supported in Chrome, Edge, and Safari with microphone permissions enabled.');
                         return;
                     }
 
@@ -781,7 +794,7 @@ if final_prompt:
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
         
-        # PROFESSIONAL MODERN THINKING LOADER (PULSING DOTS, NO EMOJIS)
+        # MODERN THINKING PULSE LOADER
         response_placeholder.markdown('<div class="modern-thinking"><span></span><span></span><span></span></div>', unsafe_allow_html=True)
 
         full_response = ""
