@@ -525,28 +525,6 @@ st.markdown(
 )
 
 # =========================================================
-# 7.5 FILE UPLOAD ATTACHMENT BAR (THE "+" BUTTON)
-# =========================================================
-
-col_plus, col_input_space = st.columns([0.08, 0.92])
-with col_plus:
-    uploaded_file = st.file_uploader(
-        "＋", type=["png", "jpg", "jpeg", "pdf", "txt", "csv"], key="file_upload_plus", label_visibility="collapsed"
-    )
-    if uploaded_file is not None:
-        if uploaded_file.type.startswith("image/"):
-            st.session_state.pending_image = Image.open(uploaded_file)
-            st.toast("🖼️ Image attached successfully!")
-        else:
-            file_bytes = uploaded_file.read()
-            st.session_state.pending_image = None
-            st.session_state.starter_selected = f"Analyze the uploaded file '{uploaded_file.name}'."
-            st.toast(f"📄 File '{uploaded_file.name}' attached!")
-
-if st.session_state.pending_image is not None:
-    st.markdown('<div class="pending-image-badge">🖼️ Image attached</div>', unsafe_allow_html=True)
-
-# =========================================================
 # 8. WELCOME ZERO-STATE (WORKING SUGGESTION BUTTONS)
 # =========================================================
 
@@ -693,8 +671,7 @@ components.html(
             }
 
             const voiceDictateBtn = parentDoc.getElementById('voice-dictate-btn');
-            const inputEl = parentDoc.querySelector('textarea[data-testid="stChatInput"]');
-            if (voiceDictateBtn && inputEl && !voiceDictateBtn._wired) {
+            if (voiceDictateBtn && !voiceDictateBtn._wired) {
                 voiceDictateBtn._wired = true;
                 let recognition = null;
                 let isListening = false;
@@ -703,15 +680,24 @@ components.html(
                     e.preventDefault();
                     e.stopPropagation();
 
+                    const inputEl = parentDoc.querySelector(
+                        'textarea[data-testid="stChatInputTextArea"], textarea[data-testid="stChatInput"]'
+                    );
+                    if (!inputEl) {
+                        window.parent.alert('The chat input is not ready yet. Please try again.');
+                        return;
+                    }
+
                     const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
                     if (!SpeechRec) {
-                        alert('Voice dictation is supported in Chrome, Edge, and Safari with microphone permissions enabled.');
+                        window.parent.alert('Voice dictation is not supported in this browser. Try Chrome, Edge, or Safari and allow microphone access.');
                         return;
                     }
 
                     if (isListening) {
                         if (recognition) recognition.stop();
                         isListening = false;
+                        voiceDictateBtn.title = 'Voice Dictation';
                         voiceDictateBtn.style.color = '#60A5FA';
                         voiceDictateBtn.style.transform = 'scale(1)';
                         return;
@@ -721,41 +707,63 @@ components.html(
                     recognition.continuous = false;
                     recognition.interimResults = true;
                     recognition.lang = 'en-US';
+                    const originalText = inputEl.value.trim();
 
                     recognition.onstart = () => {
                         isListening = true;
+                        voiceDictateBtn.title = 'Stop voice dictation';
                         voiceDictateBtn.style.color = '#EF4444';
                         voiceDictateBtn.style.transform = 'scale(1.2)';
                     };
 
                     recognition.onresult = (ev) => {
                         let transcript = '';
-                        for (let i = ev.resultIndex; i < ev.results.length; ++i) {
+                        for (let i = 0; i < ev.results.length; ++i) {
                             transcript += ev.results[i][0].transcript;
                         }
-                        if (transcript) {
-                            inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
-                            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-                            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (transcript.trim()) {
+                            const inputWindow = inputEl.ownerDocument.defaultView;
+                            const valueSetter = Object.getOwnPropertyDescriptor(
+                                inputWindow.HTMLTextAreaElement.prototype,
+                                'value'
+                            ).set;
+                            valueSetter.call(inputEl, `${originalText}${originalText ? ' ' : ''}${transcript.trim()}`);
+                            inputEl.dispatchEvent(new inputWindow.Event('input', { bubbles: true }));
+                            inputEl.dispatchEvent(new inputWindow.Event('change', { bubbles: true }));
                         }
                     };
 
                     recognition.onend = () => {
                         isListening = false;
+                        voiceDictateBtn.title = 'Voice Dictation';
                         voiceDictateBtn.style.color = '#60A5FA';
                         voiceDictateBtn.style.transform = 'scale(1)';
                     };
 
-                    recognition.onerror = () => {
+                    recognition.onerror = (event) => {
                         isListening = false;
+                        voiceDictateBtn.title = 'Voice Dictation';
                         voiceDictateBtn.style.color = '#60A5FA';
                         voiceDictateBtn.style.transform = 'scale(1)';
+                        if (event.error !== 'aborted' && event.error !== 'no-speech') {
+                            window.parent.alert(`Voice dictation failed (${event.error}). Check microphone permission and try again.`);
+                        }
                     };
 
-                    recognition.start();
+                    try {
+                        recognition.start();
+                    } catch (error) {
+                        isListening = false;
+                        voiceDictateBtn.title = 'Voice Dictation';
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                        console.error('Could not start voice dictation:', error);
+                    }
                 };
             }
-        } catch (err) {}
+        } catch (err) {
+            console.error('Could not initialize ALIA AI controls:', err);
+        }
     }
 
     setTimeout(initAliaInteractivity, 200);
@@ -769,11 +777,29 @@ components.html(
 # 11. STREAMLIT NATIVE ST.CHAT_INPUT
 # =========================================================
 
-prompt_text = st.chat_input("Ask ALIA AI...")
+chat_input_value = st.chat_input(
+    "Ask ALIA AI...",
+    accept_file=True,
+    file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv"],
+)
+
+prompt_text = chat_input_value.text.strip() if chat_input_value else ""
+if chat_input_value and chat_input_value.files:
+    uploaded_file = chat_input_value.files[0]
+    if uploaded_file.type.startswith("image/"):
+        st.session_state.pending_image = Image.open(uploaded_file).copy()
+        st.toast("🖼️ Image attached successfully!")
+        if not prompt_text:
+            prompt_text = "Describe the attached image."
+    else:
+        st.session_state.pending_image = None
+        st.toast(f"📄 File '{uploaded_file.name}' attached!")
+        if not prompt_text:
+            prompt_text = f"Analyze the uploaded file '{uploaded_file.name}'."
 
 final_prompt = None
-if prompt_text and prompt_text.strip():
-    final_prompt = prompt_text.strip()
+if prompt_text:
+    final_prompt = prompt_text
 elif st.session_state.starter_selected:
     final_prompt = st.session_state.starter_selected
     st.session_state.starter_selected = None
