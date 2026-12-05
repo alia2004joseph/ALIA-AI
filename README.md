@@ -1,6 +1,6 @@
 # ALIA AI
 
-A Streamlit chat assistant powered by Google's Gemini API. The recovered application includes streaming text responses, image input, optional Google Search grounding, chat history for the current Streamlit session, and a responsive dark interface.
+A Streamlit chat assistant with Gemini-powered online responses and a local SmolLM2 fallback. It supports image input, optional web search, chat history for the current Streamlit session, and a responsive dark interface.
 
 ## Requirements
 
@@ -57,5 +57,6 @@ streamlit run app.py
 ## Notes about the recovered source
 
 - The app currently requests the model ID `gemini-3.5-flash`. Confirm that this model ID is available to your Gemini API project; change it to a currently supported model if necessary.
-- The app uses Google Search through Gemini's `GoogleSearch` tool when the Web search toggle is enabled. Availability and billing/usage limits depend on Google's current API offering.
+- With **Search the web** enabled, online Gemini responses use Gemini's Google Search tool. Offline/local responses use DuckDuckGo search results as context and do not consume Gemini API quota; web search still requires an internet connection and may be rate-limited by the search provider.
+- Questions about today's date/day use the app server's local clock and do not require a search or Gemini API key.
 - Chat history is held in Streamlit session state and is not persisted to a database.
