@@ -1,3 +1,4 @@
+import json
 import os
 import streamlit as st
 import streamlit.components.v1 as components
@@ -264,9 +265,6 @@ if "pending_image" not in st.session_state:
 
 if "use_search" not in st.session_state:
     st.session_state.use_search = True
-
-if "starter_selected" not in st.session_state:
-    st.session_state.starter_selected = None
 
 if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
@@ -545,22 +543,6 @@ st.markdown(
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE (WORKING SUGGESTION BUTTONS)
-# =========================================================
-
-if len(st.session_state.messages) == 0:
-    st.markdown('<div style="margin-top: 18vh;"></div>', unsafe_allow_html=True)
-    if st.button("🖼️  Create an image or sticker", key="sug_img"):
-        st.session_state.starter_selected = "Create a vivid, creative visual concept description for an artistic sticker design."
-        st.rerun()
-    if st.button("✏️  Write or edit", key="sug_write"):
-        st.session_state.starter_selected = "Help me write and refine a crisp, engaging introduction for a technology article."
-        st.rerun()
-    if st.button("⟨ ⟩  Code review or debug", key="sug_code"):
-        st.session_state.starter_selected = "What are best practices for building real-time streaming APIs with clean error handling?"
-        st.rerun()
-
-# =========================================================
 # 9. DISPLAY CHAT HISTORY
 # =========================================================
 
@@ -579,7 +561,7 @@ for idx, message in enumerate(st.session_state.messages):
                 .replace("*", "")
                 .replace("\n", " ")
             )
-            escaped_speech = clean_speech.replace("'", "\\'").replace('"', '\\"')[:500]
+            speech_text = json.dumps(clean_speech).replace("</", "<\\/")
 
             components.html(
                 f"""
@@ -589,25 +571,63 @@ for idx, message in enumerate(st.session_state.messages):
                     </button>
                 </div>
                 <script>
+                const speechText_{idx} = {speech_text};
                 let isPlaying_{idx} = false;
+                function splitSpeechText_{idx}(text, maxLength = 220) {{
+                    const chunks = [];
+                    let remaining = text.trim();
+                    while (remaining.length > maxLength) {{
+                        let splitAt = -1;
+                        for (const boundary of ['. ', '? ', '! ', '; ', ', ', ' ']) {{
+                            const index = remaining.lastIndexOf(boundary, maxLength);
+                            if (index >= maxLength * 0.55) {{
+                                splitAt = index + boundary.length;
+                                break;
+                            }}
+                        }}
+                        if (splitAt < 1) splitAt = maxLength;
+                        chunks.push(remaining.slice(0, splitAt).trim());
+                        remaining = remaining.slice(splitAt).trim();
+                    }}
+                    if (remaining) chunks.push(remaining);
+                    return chunks;
+                }}
+
+                function finishAudio_{idx}() {{
+                    isPlaying_{idx} = false;
+                    const btn = document.getElementById('spk_{idx}');
+                    btn.innerHTML = '🔊 Read aloud';
+                    btn.style.color = '#94A3B8';
+                }}
+
+                function speakChunk_{idx}(chunks, chunkIndex) {{
+                    if (!isPlaying_{idx}) return;
+                    if (chunkIndex >= chunks.length) {{
+                        finishAudio_{idx}();
+                        return;
+                    }}
+                    const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+                    utterance.onend = () => speakChunk_{idx}(chunks, chunkIndex + 1);
+                    utterance.onerror = () => finishAudio_{idx}();
+                    window.speechSynthesis.speak(utterance);
+                }}
+
                 function playAudio_{idx}() {{
                     const btn = document.getElementById('spk_{idx}');
                     if (!window.speechSynthesis) return;
                     if (isPlaying_{idx}) {{
-                        window.speechSynthesis.cancel();
                         isPlaying_{idx} = false;
-                        btn.innerHTML = '🔊 Read aloud';
-                        btn.style.color = '#94A3B8';
+                        window.speechSynthesis.cancel();
+                        finishAudio_{idx}();
                         return;
                     }}
                     window.speechSynthesis.cancel();
-                    const u = new SpeechSynthesisUtterance('{escaped_speech}');
-                    u.onend = () => {{ isPlaying_{idx} = false; btn.innerHTML = '🔊 Read aloud'; btn.style.color = '#94A3B8'; }};
-                    u.onerror = () => {{ isPlaying_{idx} = false; btn.innerHTML = '🔊 Read aloud'; btn.style.color = '#94A3B8'; }};
-                    window.speechSynthesis.speak(u);
+                    const chunks = splitSpeechText_{idx}(speechText_{idx});
+                    if (!chunks.length) return;
                     isPlaying_{idx} = true;
                     btn.innerHTML = '⏹️ Stop';
                     btn.style.color = '#60A5FA';
+                    speakChunk_{idx}(chunks, 0);
                 }}
                 </script>
                 """,
@@ -817,12 +837,7 @@ if chat_input_value and chat_input_value.files:
         if not prompt_text:
             prompt_text = f"Analyze the uploaded file '{uploaded_file.name}'."
 
-final_prompt = None
-if prompt_text:
-    final_prompt = prompt_text
-elif st.session_state.starter_selected:
-    final_prompt = st.session_state.starter_selected
-    st.session_state.starter_selected = None
+final_prompt = prompt_text or None
 
 if final_prompt:
     image_to_show = st.session_state.pending_image
