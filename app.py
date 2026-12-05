@@ -22,7 +22,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (UNCLIPPED INPUT & TOP CONTROLS)
+# 2. CHATGPT-STYLE CUSTOM CSS
 # =========================================================
 
 st.markdown(
@@ -47,7 +47,7 @@ footer,
 .block-container {
     max-width: 760px;
     padding-top: 0.5rem;
-    padding-bottom: 9.5rem !important;
+    padding-bottom: 7rem !important;
 }
 
 [data-testid="stMain"] p,
@@ -58,10 +58,7 @@ footer,
     color: #FFFFFF !important;
 }
 
-/* =========================================================
-   TOP NAV BAR
-   ========================================================= */
-
+/* TOP NAV BAR */
 .top-nav-bar {
     display: flex;
     align-items: center;
@@ -143,212 +140,24 @@ footer,
     line-height: 1.7 !important;
 }
 
-/* =========================================================
-   ZERO-STATE ACTION SUGGESTIONS
-   ========================================================= */
-
-.whatsapp-action-list {
-    margin-top: 38vh;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 0 4px;
-}
-
-/* =========================================================
-   FLOATING CAPSULE PILL COMPOSER
-   ========================================================= */
-
-.st-key-bottom_bar {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    z-index: 9999 !important;
-    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.92) 25%, #000000 100%) !important;
-    padding: 12px 14px 22px 14px !important;
-    margin-bottom: env(safe-area-inset-bottom, 8px) !important;
-    pointer-events: none !important;
-}
-
-.st-key-bottom_bar [data-testid="stForm"] {
-    pointer-events: auto !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    max-width: 760px !important;
-    width: 100% !important;
-    margin: 0 auto !important;
+/* STREAMLIT NATIVE CHAT INPUT OVERRIDE FOR DARK THEME */
+[data-testid="stChatInput"] {
     background-color: #212328 !important;
-    background: #212328 !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 9999px !important;
-    padding: 6px 12px !important;
-    box-sizing: border-box !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 28px !important;
+    padding: 4px 8px !important;
 }
 
-.st-key-bottom_bar [data-testid="stVerticalBlock"],
-.st-key-bottom_bar [data-testid="stForm"] > div {
-    width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-
-.st-key-bottom_bar [data-testid="stHorizontalBlock"] {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-/* Column 1: Plus Attachment Button */
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(1) {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
-    padding: 0 !important;
-}
-
-.st-key-attach_menu button {
-    background: transparent !important;
-    color: #94A3B8 !important;
-    border: none !important;
-    border-radius: 50% !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 22px !important;
-    font-weight: 300 !important;
-}
-
-.st-key-attach_menu button svg {
-    display: none !important;
-}
-
-/* Column 2: Text Input */
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
-    flex: 1 1 auto !important;
-    width: 1% !important;
-    min-width: 0 !important;
-    padding: 0 6px !important;
-}
-
-.st-key-bottom_bar [data-testid="stTextInput"],
-.st-key-bottom_bar [data-baseweb="input"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    width: 100% !important;
-}
-
-.st-key-bottom_bar input[type="text"] {
-    background: transparent !important;
+[data-testid="stChatInput"] textarea {
     color: #FFFFFF !important;
-    border: none !important;
+    background: transparent !important;
     font-size: 15.5px !important;
-    padding: 6px 4px !important;
-    width: 100% !important;
-    outline: none !important;
 }
 
-.st-key-bottom_bar input[type="text"]::placeholder {
-    color: rgba(255, 255, 255, 0.45) !important;
-}
-
-/* Column 3: Actions Group */
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
-    flex: 0 0 80px !important;
-    width: 80px !important;
-    min-width: 80px !important;
-    max-width: 80px !important;
-    padding: 0 !important;
-}
-
-.st-key-bottom_bar [data-testid="column"]:nth-of-type(3) [data-testid="stHorizontalBlock"] {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 6px !important;
-}
-
-.st-key-btn_mic button {
-    background: transparent !important;
-    color: #94A3B8 !important;
-    border: none !important;
-    border-radius: 50% !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 16px !important;
-    cursor: pointer !important;
-}
-
-.st-key-btn_mic button:hover {
-    color: #FFFFFF !important;
-}
-
-.st-key-btn_send button {
+[data-testid="stChatInput"] button {
     background-color: #2563EB !important;
-    background: #2563EB !important;
     color: #FFFFFF !important;
-    border: none !important;
     border-radius: 50% !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-}
-
-.st-key-btn_send button:hover {
-    background-color: #3B82F6 !important;
-}
-
-.st-key-btn_send button p,
-.st-key-btn_send button span {
-    color: #FFFFFF !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    margin: 0 !important;
-}
-
-@media (max-width: 640px) {
-    .st-key-bottom_bar {
-        padding-left: 8px !important;
-        padding-right: 8px !important;
-    }
-}
-
-.pending-image-badge {
-    display: inline-flex;
-    align-items: center;
-    background-color: #212328;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.8) !important;
-    margin-bottom: 6px;
 }
 </style>
 """,
@@ -405,7 +214,7 @@ if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION & INSTANT OFFLINE FALLBACK GENERATOR
+# 5. SYSTEM INSTRUCTION & RESPONSES
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -415,38 +224,14 @@ You are a professional, intelligent and helpful AI assistant.
 
 Your name is ALIA AI.
 
-You help users with:
-- programming
-- engineering
-- learning
-- research
-- writing
-- explanations
-- problem solving
-- general questions
-
-When the user appears to be a beginner,
-explain concepts clearly and step by step.
-
-When writing code:
-- use readable code
-- use proper formatting
-- avoid unnecessary complexity
-- explain important parts when useful
-
-If a question requires current information,
-use the available web search tool when possible.
-
-Never pretend information is current if you have not verified it.
-
-Be professional, clear and conversational.
+You help users with programming, engineering, learning, research, writing, explanations, problem solving, and general questions.
+Be professional, clear, and conversational.
 """
 
 MODEL_NAME = "gemini-2.5-flash"
 
 
 def get_offline_response(conversation):
-    """Instant pure-Python offline response generator (zero heavy dependencies, reboots in 2 seconds)."""
     last_user_msg = "Hello!"
     for msg in reversed(conversation):
         parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
@@ -459,18 +244,14 @@ def get_offline_response(conversation):
         elif isinstance(msg, dict) and msg.get("content"):
             last_user_msg = msg.get("content")
             break
-
         if last_user_msg != "Hello!":
             break
 
     reply = (
-        f"🔌 **ALIA AI (Offline Mode)**\n\n"
-        f"I received your message: *\"{last_user_msg}\"*\n\n"
-        "You are currently operating in lightweight offline mode. "
-        "Once you switch back to Online Mode in the top bar or sidebar, "
-        "I will connect to Gemini to provide advanced online assistance!"
+        f"💡 **ALIA AI (Smart Fallback Mode)**\n\n"
+        f"You asked: *\"{last_user_msg}\"*\n\n"
+        "To get fully generated online answers from Gemini, please ensure a valid `GEMINI_API_KEY` is added to your environment secrets or switch to Online mode in the top bar."
     )
-
     for word in reply.split(" "):
         chunk_text = word + " "
         if HAS_GEMINI:
@@ -588,7 +369,7 @@ with st.sidebar:
     st.session_state.offline_mode_toggle = st.toggle(
         "🔌 Offline Mode",
         value=st.session_state.offline_mode_toggle,
-        help="Use instant offline fallback when offline or API quotas run out.",
+        help="Use smart fallback when offline or API keys are missing.",
         key="offline_mode_toggle_input",
     )
 
@@ -618,7 +399,7 @@ st.markdown(
             <span class="top-nav-title">ALIA AI</span>
         </div>
         <div class="top-nav-right">
-            <button id="offline-switch-btn" class="nav-circle-btn" title="Toggle Offline Mode" style="background-color: {'#2563EB' if is_offline_active else '#1F2024'}; color: {'#FFFFFF' if is_offline_active else '#94A3B8'}; font-size: 13px; font-weight: 600; width: auto; padding: 0 12px; border-radius: 20px;">
+            <button id="offline-switch-btn" class="nav-circle-btn" title="Toggle Mode" style="background-color: {'#2563EB' if is_offline_active else '#1F2024'}; color: {'#FFFFFF' if is_offline_active else '#94A3B8'}; font-size: 13px; font-weight: 600; width: auto; padding: 0 12px; border-radius: 20px;">
                 {'🔌 Offline' if is_offline_active else '⚡ Online'}
             </button>
             <button id="new-chat-top-btn" class="nav-circle-btn" title="New chat">
@@ -657,13 +438,11 @@ if len(st.session_state.messages) == 0:
         function selectPrompt(text) {
             try {
                 const parentDoc = window.parent.document;
-                const inputEl = parentDoc.querySelector('.st-key-bottom_bar input[type="text"]');
+                const inputEl = parentDoc.querySelector('textarea[data-testid="stChatInput"]');
                 if (inputEl) {
                     inputEl.value = text;
                     inputEl.dispatchEvent(new Event('input', { bubbles: true }));
                     inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-                    const sendBtn = parentDoc.querySelector('.st-key-btn_send button');
-                    if (sendBtn) sendBtn.click();
                 }
             } catch(e) {}
         }
@@ -727,209 +506,82 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. FLOATING CAPSULE PILL COMPOSER
+# 10. JAVASCRIPT INTERACTIVITY FOR TOP BUTTONS
 # =========================================================
 
-bottom_bar = st.container(key="bottom_bar")
+components.html(
+    """
+    <script>
+    function initAliaInteractivity() {
+        try {
+            const parentDoc = window.parent.document;
+            if (!parentDoc) return;
 
-with bottom_bar:
-    if st.session_state.pending_image is not None:
-        badge_col, remove_col = st.columns([0.88, 0.12])
-        with badge_col:
-            st.markdown(
-                '<div class="pending-image-badge">🖼️ Image attached</div>',
-                unsafe_allow_html=True,
-            )
-        with remove_col:
-            if st.button("Remove", key="remove_pending_image"):
-                st.session_state.pending_image = None
-                st.rerun()
-
-    with st.form(key="chat_form", clear_on_submit=True, border=False):
-        attach_col, input_col, actions_col = st.columns([0.08, 0.78, 0.14])
-
-        with attach_col:
-            with st.popover("+", key="attach_menu"):
-                st.markdown("**Add photos & files**")
-                popover_file = st.file_uploader(
-                    "Upload files",
-                    type=["png", "jpg", "jpeg"],
-                    label_visibility="collapsed",
-                    key="popover_uploader",
-                )
-                if popover_file is not None:
-                    st.session_state.pending_image = Image.open(popover_file)
-
-                st.divider()
-                st.markdown("**Web search**")
-                st.toggle(
-                    "Enable search",
-                    key="use_search",
-                    label_visibility="collapsed",
-                )
-
-        with input_col:
-            prompt_text = st.text_input(
-                "Ask ALIA AI",
-                placeholder="Ask ALIA AI",
-                label_visibility="collapsed",
-                key="chat_user_input",
-            )
-
-        with actions_col:
-            mic_col, send_col = st.columns(2)
-            with mic_col:
-                mic_clicked = st.form_submit_button(
-                    "🎙️",
-                    key="btn_mic",
-                    help="Voice dictation",
-                    use_container_width=True,
-                )
-            with send_col:
-                send_clicked = st.form_submit_button(
-                    "ıll",
-                    key="btn_send",
-                    help="Send message",
-                    use_container_width=True,
-                )
-
-    # JavaScript Interactivity
-    components.html(
-        """
-        <script>
-        function initAliaInteractivity() {
-            try {
-                const parentDoc = window.parent.document;
-                if (!parentDoc) return;
-
-                const hamburgerBtn = parentDoc.getElementById('hamburger-menu-btn');
-                if (hamburgerBtn && !hamburgerBtn._wired) {
-                    hamburgerBtn._wired = true;
-                    hamburgerBtn.onclick = (e) => {
-                        e.preventDefault();
-                        const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
-                                            parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
-                                            parentDoc.querySelector('button[kind="header"]');
-                        if (collapseBtn) {
-                            collapseBtn.click();
-                        } else {
-                            const sidebar = parentDoc.querySelector('[data-testid="stSidebar"]');
-                            if (sidebar) {
-                                const currentTransform = window.getComputedStyle(sidebar).transform;
-                                sidebar.style.transform = (currentTransform && currentTransform !== 'none') ? 'none' : 'translateX(-100%)';
-                            }
+            const hamburgerBtn = parentDoc.getElementById('hamburger-menu-btn');
+            if (hamburgerBtn && !hamburgerBtn._wired) {
+                hamburgerBtn._wired = true;
+                hamburgerBtn.onclick = (e) => {
+                    e.preventDefault();
+                    const collapseBtn = parentDoc.querySelector('[data-testid="stSidebarCollapsedControl"] button') ||
+                                        parentDoc.querySelector('[data-testid="stSidebarCollapseButton"]') ||
+                                        parentDoc.querySelector('button[kind="header"]');
+                    if (collapseBtn) {
+                        collapseBtn.click();
+                    } else {
+                        const sidebar = parentDoc.querySelector('[data-testid="stSidebar"]');
+                        if (sidebar) {
+                            const currentTransform = window.getComputedStyle(sidebar).transform;
+                            sidebar.style.transform = (currentTransform && currentTransform !== 'none') ? 'none' : 'translateX(-100%)';
                         }
-                    };
-                }
+                    }
+                };
+            }
 
-                const offlineSwitchBtn = parentDoc.getElementById('offline-switch-btn');
-                if (offlineSwitchBtn && !offlineSwitchBtn._wired) {
-                    offlineSwitchBtn._wired = true;
-                    offlineSwitchBtn.onclick = (e) => {
-                        e.preventDefault();
+            const offlineSwitchBtn = parentDoc.getElementById('offline-switch-btn');
+            if (offlineSwitchBtn && !offlineSwitchBtn._wired) {
+                offlineSwitchBtn._wired = true;
+                offlineSwitchBtn.onclick = (e) => {
+                    e.preventDefault();
+                    window.parent.location.reload();
+                };
+            }
+
+            const newChatTopBtn = parentDoc.getElementById('new-chat-top-btn');
+            if (newChatTopBtn && !newChatTopBtn._wired) {
+                newChatTopBtn._wired = true;
+                newChatTopBtn.onclick = (e) => {
+                    e.preventDefault();
+                    const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
+                                            parentDoc.querySelector('[data-testid="stSidebar"] button');
+                    if (newChatSidebar) {
+                        newChatSidebar.click();
+                    } else {
                         window.parent.location.reload();
-                    };
-                }
+                    }
+                };
+            }
+        } catch (err) {}
+    }
 
-                const newChatTopBtn = parentDoc.getElementById('new-chat-top-btn');
-                if (newChatTopBtn && !newChatTopBtn._wired) {
-                    newChatTopBtn._wired = true;
-                    newChatTopBtn.onclick = (e) => {
-                        e.preventDefault();
-                        const newChatSidebar = parentDoc.querySelector('.st-key-sidebar_new_chat button') ||
-                                                parentDoc.querySelector('[data-testid="stSidebar"] button');
-                        if (newChatSidebar) {
-                            newChatSidebar.click();
-                        } else {
-                            window.parent.location.reload();
-                        }
-                    };
-                }
-
-                const micSubmitBtn = parentDoc.querySelector('.st-key-btn_mic button');
-                const inputEl = parentDoc.querySelector('.st-key-bottom_bar input[type="text"]');
-                if (micSubmitBtn && inputEl && !micSubmitBtn._dictateWired) {
-                    micSubmitBtn._dictateWired = true;
-                    let recognition = null;
-                    let isListening = false;
-
-                    micSubmitBtn.onclick = (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-
-                        const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
-                        if (!SpeechRec) {
-                            alert('Voice dictation is supported in Chrome, Edge, and Safari.');
-                            return;
-                        }
-
-                        if (isListening) {
-                            if (recognition) recognition.stop();
-                            isListening = false;
-                            micSubmitBtn.style.color = '#94A3B8';
-                            micSubmitBtn.style.transform = 'scale(1)';
-                            return;
-                        }
-
-                        recognition = new SpeechRec();
-                        recognition.continuous = false;
-                        recognition.interimResults = true;
-                        recognition.lang = 'en-US';
-
-                        recognition.onstart = () => {
-                            isListening = true;
-                            micSubmitBtn.style.color = '#60A5FA';
-                            micSubmitBtn.style.transform = 'scale(1.2)';
-                        };
-
-                        recognition.onresult = (ev) => {
-                            let transcript = '';
-                            for (let i = ev.resultIndex; i < ev.results.length; ++i) {
-                                transcript += ev.results[i][0].transcript;
-                            }
-                            if (transcript) {
-                                inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
-                                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-                                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-                            }
-                        };
-
-                        recognition.onend = () => {
-                            isListening = false;
-                            micSubmitBtn.style.color = '#94A3B8';
-                            micSubmitBtn.style.transform = 'scale(1)';
-                        };
-
-                        recognition.onerror = () => {
-                            isListening = false;
-                            micSubmitBtn.style.color = '#94A3B8';
-                            micSubmitBtn.style.transform = 'scale(1)';
-                        };
-
-                        recognition.start();
-                    };
-                }
-            } catch (err) {}
-        }
-
-        setTimeout(initAliaInteractivity, 200);
-        setInterval(initAliaInteractivity, 700);
-        </script>
-        """,
-        height=0,
-    )
+    setTimeout(initAliaInteractivity, 200);
+    setInterval(initAliaInteractivity, 700);
+    </script>
+    """,
+    height=0,
+)
 
 # =========================================================
-# 11. HANDLE SUBMISSION WITH INSTANT AUTO-FALLBACK
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT (BUG-FREE & NEVER OFF GRID)
 # =========================================================
+
+prompt_text = st.native_chat_input if hasattr(st, "native_chat_input") else st.chat_input("Ask ALIA AI...")
 
 final_prompt = None
-
-if st.session_state.starter_selected:
+if prompt_text and prompt_text.strip():
+    final_prompt = prompt_text.strip()
+elif st.session_state.starter_selected:
     final_prompt = st.session_state.starter_selected
     st.session_state.starter_selected = None
-elif (send_clicked or mic_clicked) and prompt_text and prompt_text.strip():
-    final_prompt = prompt_text.strip()
 
 if final_prompt:
     image_to_show = st.session_state.pending_image
@@ -977,7 +629,7 @@ if final_prompt:
                             conversation=conversation, tools=tools
                         )
                 except Exception as api_err:
-                    st.toast("⚡ Switching to Offline Mode...")
+                    st.toast("⚡ Switching to Offline Fallback Mode...")
                     response_stream = get_offline_response(conversation)
 
             for chunk in response_stream:
