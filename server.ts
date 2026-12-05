@@ -13,11 +13,8 @@ const HOST = '0.0.0.0';
 const MODEL_NAME = 'gemini-4-hydrogen';
 
 const SYSTEM_INSTRUCTION = `
-You are ALIA AI.
-
-You are a professional, intelligent and helpful AI assistant.
-
-Your name is ALIA AI.
+You are Alia, a helpful and professional AI assistant.
+If asked your name, reply exactly: "I am Alia." Never claim or invent a different name.
 
 You help users with:
 - programming
@@ -45,6 +42,20 @@ Never pretend information is current if you have not verified it.
 
 Be professional, clear and conversational.
 `.trim();
+
+const ASSISTANT_NAME_RESPONSE = 'I am Alia.';
+
+function isAssistantNameQuestion(prompt: string): boolean {
+  const normalizedPrompt = prompt
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return /\b(?:what(?:'s| is) your name|what (?:should|can|do) i call you|may i know your name|tell me your name|who are you|who am i speaking to)\b/.test(
+    normalizedPrompt,
+  );
+}
 
 function getApiKeys(): string[] {
   const candidates = [
@@ -114,6 +125,21 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
   if (!Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: 'Messages array is required.' });
+    return;
+  }
+
+  const lastUserMessage = [...messages]
+    .reverse()
+    .find((message) => message?.role === 'user' && typeof message.content === 'string');
+
+  if (lastUserMessage && isAssistantNameQuestion(lastUserMessage.content)) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+    res.write(`data: ${JSON.stringify({ text: ASSISTANT_NAME_RESPONSE })}\n\n`);
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    res.end();
     return;
   }
 
