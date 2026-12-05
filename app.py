@@ -290,6 +290,7 @@ If asked your name, reply exactly: "I am Alia." Never claim or invent a differen
 
 You help users with programming, engineering, learning, research, writing, explanations, problem solving, and general questions.
 Be professional, clear, and conversational.
+When web search is available, use it for current or changing facts. Ground factual claims in the returned sources, cite them, and say when reliable sources are unavailable.
 """
 
 OFFLINE_SYSTEM_INSTRUCTION = """
@@ -365,12 +366,42 @@ def get_offline_search_results(query):
     try:
         results = search_web(query)
         if not results:
-            st.warning("Web search returned no results; answering with the local model only.")
-        return results
+            return [], "Web search returned no results; this answer uses the local model only."
+        return results, None
     except Exception as search_error:
         print(f"Web search failed: {search_error}")
-        st.warning("Web search is unavailable; answering with the local model only.")
-        return []
+        return [], "Web search is unavailable; this answer uses the local model only."
+
+
+def collect_grounding_sources(chunk, sources_by_url):
+    def get_field(value, key):
+        if isinstance(value, dict):
+            return value.get(key)
+        return getattr(value, key, None)
+
+    candidates = get_field(chunk, "candidates") or []
+    for candidate in candidates:
+        metadata = (
+            get_field(candidate, "grounding_metadata")
+            or get_field(candidate, "groundingMetadata")
+        )
+        grounding_chunks = (
+            get_field(metadata, "grounding_chunks")
+            or get_field(metadata, "groundingChunks")
+            or []
+        )
+        for grounding_chunk in grounding_chunks:
+            web_result = get_field(grounding_chunk, "web")
+            url = get_field(web_result, "uri")
+            if not url or urlsplit(url).scheme not in ("http", "https"):
+                continue
+            sources_by_url.setdefault(
+                url,
+                {
+                    "title": get_field(web_result, "title") or url,
+                    "url": url,
+                },
+            )
 
 
 def render_web_sources(sources):
@@ -654,6 +685,8 @@ for idx, message in enumerate(st.session_state.messages):
             st.image(message["image"], use_container_width=True)
         st.markdown(message["content"])
         render_web_sources(message.get("sources", []))
+        if message.get("search_notice"):
+            st.caption(message["search_notice"])
 
         if message["role"] == "assistant" and message["content"]:
             clean_speech = (
@@ -978,6 +1011,9 @@ if final_prompt:
 
         full_response = ""
         web_results = []
+        google_sources = {}
+        search_notice = None
+        web_search_attempted = False
 
         try:
             if is_assistant_name_question(final_prompt):
@@ -989,7 +1025,10 @@ if final_prompt:
 
                 if is_offline:
                     if st.session_state.use_search and image_to_show is None:
-                        web_results = get_offline_search_results(final_prompt)
+                        web_search_attempted = True
+                        web_results, search_notice = get_offline_search_results(final_prompt)
+                        if search_notice:
+                            st.warning(search_notice)
                     response_stream = get_offline_response(conversation, web_results)
                 else:
                     try:
@@ -1004,10 +1043,14 @@ if final_prompt:
                     except Exception as api_err:
                         st.toast("⚡ Switching to Offline SmolLM2 Mode...")
                         if st.session_state.use_search and image_to_show is None:
-                            web_results = get_offline_search_results(final_prompt)
+                            web_search_attempted = True
+                            web_results, search_notice = get_offline_search_results(final_prompt)
+                            if search_notice:
+                                st.warning(search_notice)
                         response_stream = get_offline_response(conversation, web_results)
 
             for chunk in response_stream:
+                collect_grounding_sources(chunk, google_sources)
                 chunk_text = ""
                 if hasattr(chunk, "text") and chunk.text:
                     chunk_text = chunk.text
@@ -1030,6 +1073,21 @@ if final_prompt:
 
         except Exception as error:
             try:
+                print(f"Response stream failed; falling back to offline mode: {error}")
+                full_response = ""
+                google_sources.clear()
+                response_placeholder.empty()
+                if (
+                    not web_search_attempted
+                    and st.session_state.use_search
+                    and image_to_show is None
+                    and not is_assistant_name_question(final_prompt)
+                    and not is_current_date_question(final_prompt)
+                ):
+                    web_search_attempted = True
+                    web_results, search_notice = get_offline_search_results(final_prompt)
+                    if search_notice:
+                        st.warning(search_notice)
                 response_stream = get_offline_response(conversation, web_results)
                 for chunk in response_stream:
                     chunk_text = ""
@@ -1047,7 +1105,18 @@ if final_prompt:
                 response_placeholder.markdown(full_response)
 
     assistant_message = {"role": "assistant", "content": full_response}
-    if web_results:
-        assistant_message["sources"] = web_results
+    sources = web_results or list(google_sources.values())
+    if sources:
+        assistant_message["sources"] = sources
+    if search_notice:
+        assistant_message["search_notice"] = search_notice
+    elif (
+        st.session_state.use_search
+        and image_to_show is None
+        and not sources
+        and not is_assistant_name_question(final_prompt)
+        and not is_current_date_question(final_prompt)
+    ):
+        assistant_message["search_notice"] = "No web sources were returned for this answer."
     st.session_state.messages.append(assistant_message)
     st.rerun()
