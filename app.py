@@ -286,6 +286,14 @@ You help users with programming, engineering, learning, research, writing, expla
 Always identify yourself as ALIA AI. Be professional, clear, and conversational.
 """
 
+OFFLINE_SYSTEM_INSTRUCTION = """
+You are ALIA AI, a helpful and professional assistant.
+Answer the user's latest question directly and accurately. Use the conversation history only when it is relevant.
+For simple questions, respond briefly. For explanations, use clear steps and a small relevant example.
+Do not invent a conversation, prepend speaker labels, or repeat the user's question.
+If you are unsure, say so plainly. You are offline, so do not claim to have searched the web or accessed current information.
+"""
+
 MODEL_NAME = "gemini-2.5-flash"
 
 
@@ -299,57 +307,68 @@ def load_offline_model():
     return pipeline("text-generation", model=model, tokenizer=tokenizer, max_new_tokens=256)
 
 
+def build_offline_messages(conversation):
+    messages = [{"role": "system", "content": OFFLINE_SYSTEM_INSTRUCTION}]
+
+    for message in conversation[-8:]:
+        role = (
+            message.role
+            if hasattr(message, "role")
+            else message.get("role", "user")
+        )
+        if role == "model":
+            role = "assistant"
+        if role not in ("user", "assistant"):
+            continue
+
+        parts = (
+            message.parts
+            if hasattr(message, "parts")
+            else message.get("parts", [])
+        )
+        text_parts = []
+        for part in parts:
+            text = (
+                part.text
+                if hasattr(part, "text")
+                else part.get("text", "") if isinstance(part, dict) else ""
+            )
+            if text:
+                text_parts.append(text)
+
+        if not text_parts and isinstance(message, dict):
+            content = message.get("content", "")
+            if content:
+                text_parts.append(content)
+
+        content = "\n".join(text_parts).strip()
+        if content:
+            messages.append({"role": role, "content": content[-3000:]})
+
+    return messages
+
+
 def get_offline_response(conversation):
     try:
-        last_user_msg = ""
-        for msg in reversed(conversation):
-            parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
-            if parts:
-                for p in parts:
-                    txt = getattr(p, "text", None) or (p.get("text") if isinstance(p, dict) else None)
-                    if txt:
-                        last_user_msg = txt.strip().lower()
-                        break
-            elif isinstance(msg, dict) and msg.get("content"):
-                last_user_msg = msg.get("content").strip().lower()
-                break
-            if last_user_msg:
-                break
+        generator = load_offline_model()
+        prompt = generator.tokenizer.apply_chat_template(
+            build_offline_messages(conversation),
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        outputs = generator(
+            prompt,
+            do_sample=True,
+            temperature=0.55,
+            top_p=0.9,
+            repetition_penalty=1.12,
+            max_new_tokens=256,
+            return_full_text=False,
+        )
+        response = outputs[0]["generated_text"].strip()
 
-        if last_user_msg in ["hi", "hello", "hey", "greetings"]:
-            response = "Hello! I am ALIA AI, your intelligent assistant. How can I help you with your coding, research, or questions today?"
-        else:
-            generator = load_offline_model()
-            prompt = "You are ALIA AI, a professional intelligent assistant.\n"
-            for msg in conversation:
-                role = (
-                    msg.role
-                    if hasattr(msg, "role")
-                    else msg.get("role", "user")
-                )
-                parts = (
-                    msg.parts
-                    if hasattr(msg, "parts")
-                    else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
-                )
-                text = ""
-                for p in parts:
-                    if hasattr(p, "text") and p.text:
-                        text += p.text
-                    elif isinstance(p, dict) and p.get("text"):
-                        text += p.get("text")
-                if role == "user":
-                    prompt += f"User: {text}\n"
-                elif role in ("model", "assistant"):
-                    prompt += f"ALIA AI: {text}\n"
-            prompt += "ALIA AI: "
-
-            outputs = generator(prompt, do_sample=True, temperature=0.7)
-            generated_text = outputs[0]["generated_text"]
-            response = generated_text[len(prompt):].strip()
-
-            if not response or len(response) < 3:
-                response = f"I am ALIA AI. Regarding \"{last_user_msg}\", I am here to help you solve problems step by step. What specific details would you like to explore?"
+        if not response:
+            response = "I couldn't generate a useful answer. Please rephrase your question or try Online mode."
 
         for word in response.split(" "):
             chunk_text = word + " "
@@ -365,8 +384,9 @@ def get_offline_response(conversation):
                 )
             else:
                 yield {"text": chunk_text}
-    except Exception as e:
-        err_msg = f"I am ALIA AI. How can I assist you today?"
+    except Exception as error:
+        print(f"Offline model generation failed: {error}")
+        err_msg = "Offline AI couldn't generate a response. Please try again or switch to Online mode."
         if HAS_GEMINI:
             yield types.GenerateContentResponse(
                 candidates=[
