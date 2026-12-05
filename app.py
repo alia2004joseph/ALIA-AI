@@ -28,7 +28,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS
+# 2. CHATGPT-STYLE CUSTOM CSS (BORDERLESS TEXT SUGGESTIONS & TOP BAR)
 # =========================================================
 
 st.markdown(
@@ -52,7 +52,7 @@ footer,
 
 .block-container {
     max-width: 760px;
-    padding-top: 4.8rem !important;
+    padding-top: 4.5rem !important;
     padding-bottom: 7.5rem !important;
 }
 
@@ -93,7 +93,7 @@ footer,
 .top-nav-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .top-nav-title {
@@ -123,19 +123,8 @@ footer,
     color: #FFFFFF;
 }
 
-/* =========================================================
-   ACTION SUGGESTIONS AS CLEAN BORDERLESS TEXT ROWS
-   ========================================================= */
-
-.whatsapp-action-list {
-    margin-top: 24vh;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 4px;
-}
-
-.whatsapp-action-list .stButton > button {
+/* STYLE STARTER SUGGESTION BUTTONS AS PURE TEXT ROWS */
+.stButton > button {
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
@@ -143,16 +132,16 @@ footer,
     color: #FFFFFF !important;
     text-align: left !important;
     justify-content: flex-start !important;
-    padding: 12px 14px !important;
+    padding: 10px 4px !important;
     font-size: 16px !important;
     font-weight: 400 !important;
     width: 100% !important;
-    border-radius: 12px !important;
-    transition: background-color 0.15s ease !important;
+    border-radius: 8px !important;
+    transition: background 0.15s ease !important;
 }
 
-.whatsapp-action-list .stButton > button:hover {
-    background-color: rgba(255, 255, 255, 0.06) !important;
+.stButton > button:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
 }
 
 /* SIDEBAR DRAWER */
@@ -179,84 +168,24 @@ footer,
     line-height: 1.7 !important;
 }
 
-/* =========================================================
-   SIGNATURE CHATGPT CAPSULE PILL INPUT (WITH + & MIC INLINE)
-   ========================================================= */
-
+/* STREAMLIT NATIVE CHAT INPUT */
 [data-testid="stChatInput"] {
-    background-color: transparent !important;
-    border: none !important;
-    padding: 0 8px 14px 8px !important;
-}
-
-[data-testid="stChatInputContainer"] {
     background-color: #212328 !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 30px !important;
-    padding: 4px 8px 4px 10px !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85) !important;
-    transition: border-color 0.15s ease !important;
+    border-radius: 28px !important;
+    padding: 4px 12px !important;
 }
 
-[data-testid="stChatInputContainer"]:focus-within {
-    border-color: rgba(255, 255, 255, 0.25) !important;
-}
-
-[data-testid="stChatInputContainer"] [data-baseweb="textarea"] {
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    flex: 1 1 auto !important;
-}
-
-[data-testid="stChatInputContainer"] textarea {
-    background-color: transparent !important;
+[data-testid="stChatInput"] textarea {
     color: #FFFFFF !important;
+    background: transparent !important;
     font-size: 15.5px !important;
-    padding: 6px 4px !important;
-    border: none !important;
-    outline: none !important;
 }
 
-[data-testid="stChatInputContainer"] textarea::placeholder {
-    color: rgba(255, 255, 255, 0.45) !important;
-}
-
-[data-testid="stChatInputSubmitButton"] {
+[data-testid="stChatInput"] button {
     background-color: #2563EB !important;
     color: #FFFFFF !important;
     border-radius: 50% !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    transition: background-color 0.15s ease !important;
-    cursor: pointer !important;
-}
-
-[data-testid="stChatInputSubmitButton"]:hover {
-    background-color: #3B82F6 !important;
-}
-
-/* Attachment Badge */
-.pending-image-badge {
-    display: inline-flex;
-    align-items: center;
-    background-color: #212328;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85) !important;
-    margin-bottom: 8px;
-    gap: 8px;
 }
 
 /* MODERN THINKING PULSE */
@@ -332,9 +261,6 @@ if "current_key_index" not in st.session_state:
 
 if "pending_image" not in st.session_state:
     st.session_state.pending_image = None
-
-if "pending_file_context" not in st.session_state:
-    st.session_state.pending_file_context = None
 
 if "use_search" not in st.session_state:
     st.session_state.use_search = True
@@ -423,7 +349,7 @@ def get_offline_response(conversation):
             response = generated_text[len(prompt):].strip()
 
             if not response or len(response) < 3:
-                response = f"I am ALIA AI. Regarding \"{last_user_msg}\", I am here to help you step by step. What specific details would you like to explore?"
+                response = f"I am ALIA AI. Regarding \"{last_user_msg}\", I am here to help you solve problems step by step. What specific details would you like to explore?"
 
         for word in response.split(" "):
             chunk_text = word + " "
@@ -440,7 +366,7 @@ def get_offline_response(conversation):
             else:
                 yield {"text": chunk_text}
     except Exception as e:
-        err_msg = "Hello! I am ALIA AI. How can I assist you today?"
+        err_msg = f"I am ALIA AI. How can I assist you today?"
         if HAS_GEMINI:
             yield types.GenerateContentResponse(
                 candidates=[
@@ -557,6 +483,9 @@ st.markdown(
             <span class="top-nav-title">ALIA AI</span>
         </div>
         <div class="top-nav-right">
+            <button id="voice-dictate-btn" class="nav-circle-btn" title="Voice Dictation" style="background-color: #1F2024; color: #60A5FA;">
+                🎙️
+            </button>
             <button id="offline-switch-btn" class="nav-circle-btn" title="Toggle Mode" style="background-color: {'#2563EB' if is_offline_active else '#1F2024'}; color: {'#FFFFFF' if is_offline_active else '#94A3B8'}; font-size: 13px; font-weight: 600; width: auto; padding: 0 12px; border-radius: 20px;">
                 {'🔌 Offline' if is_offline_active else '⚡ Online'}
             </button>
@@ -571,7 +500,7 @@ st.markdown(
     <!-- CUSTOM SLIDE-OUT DRAWER OVERLAY -->
     <div id="custom-drawer-overlay" style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);">
         <div id="custom-drawer-panel" style="position:absolute;top:0;left:0;bottom:0;width:280px;background:#121316;border-right:1px solid rgba(255,255,255,0.08);padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:between;">
                 <span style="font-size:18px;font-weight:700;color:#FFFFFF;">ALIA AI Menu</span>
                 <button id="close-drawer-btn" style="background:transparent;border:none;color:#94A3B8;font-size:22px;cursor:pointer;margin-left:auto;">✕</button>
             </div>
@@ -579,6 +508,12 @@ st.markdown(
             <button id="drawer-new-chat" style="background:rgba(255,255,255,0.06);color:#FFFFFF;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:10px;">
                 <span>＋</span> New Chat
             </button>
+            <div style="margin-top:12px;">
+                <label style="font-size:13px;color:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+                    <span>🔌 Offline Mode</span>
+                    <input type="checkbox" id="drawer-offline-toggle" {'checked' if is_offline_active else ''} style="width:16px;height:16px;cursor:pointer;">
+                </label>
+            </div>
             <div style="margin-top:auto;font-size:12px;color:rgba(255,255,255,0.4);line-height:1.5;">
                 <p style="font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:4px;">ALIA AI Assistant</p>
                 <p>Powered by Gemini &amp; SmolLM2.</p>
@@ -590,56 +525,45 @@ st.markdown(
 )
 
 # =========================================================
-# 7. HIDDEN FILE UPLOADER (ACTIVATED BY "+" PILL BUTTON)
+# 7.5 FILE UPLOAD ATTACHMENT BAR (THE "+" BUTTON)
 # =========================================================
 
-st.markdown('<div id="alia-hidden-file-uploader" style="display:none !important;">', unsafe_allow_html=True)
-uploaded_file = st.file_uploader(
-    "Upload",
-    type=["png", "jpg", "jpeg", "pdf", "txt", "csv"],
-    key="chat_file_uploader",
-    label_visibility="collapsed",
-)
-st.markdown('</div>', unsafe_allow_html=True)
-
-if uploaded_file is not None:
-    if uploaded_file.type.startswith("image/"):
-        st.session_state.pending_image = Image.open(uploaded_file)
-    else:
-        file_text = uploaded_file.read().decode("utf-8", errors="ignore")[:3000]
-        st.session_state.pending_file_context = f"\n\n[Uploaded File: {uploaded_file.name}]\n{file_text}"
-
-# Display attached item badge above the input if exists
-if st.session_state.pending_image is not None or st.session_state.pending_file_context:
-    badge_col, remove_col = st.columns([0.82, 0.18])
-    with badge_col:
-        item_name = "Image" if st.session_state.pending_image is not None else "Document"
-        st.markdown(f'<div class="pending-image-badge">📎 {item_name} attached — will send with message</div>', unsafe_allow_html=True)
-    with remove_col:
-        if st.button("✕ Remove", key="remove_attachment"):
+col_plus, col_input_space = st.columns([0.08, 0.92])
+with col_plus:
+    uploaded_file = st.file_uploader(
+        "＋", type=["png", "jpg", "jpeg", "pdf", "txt", "csv"], key="file_upload_plus", label_visibility="collapsed"
+    )
+    if uploaded_file is not None:
+        if uploaded_file.type.startswith("image/"):
+            st.session_state.pending_image = Image.open(uploaded_file)
+            st.toast("🖼️ Image attached successfully!")
+        else:
+            file_bytes = uploaded_file.read()
             st.session_state.pending_image = None
-            st.session_state.pending_file_context = None
-            st.rerun()
+            st.session_state.starter_selected = f"Analyze the uploaded file '{uploaded_file.name}'."
+            st.toast(f"📄 File '{uploaded_file.name}' attached!")
+
+if st.session_state.pending_image is not None:
+    st.markdown('<div class="pending-image-badge">🖼️ Image attached</div>', unsafe_allow_html=True)
 
 # =========================================================
-# 8. WELCOME ZERO-STATE (WORKING BORDERLESS TEXT ROWS)
+# 8. WELCOME ZERO-STATE (WORKING SUGGESTION BUTTONS)
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    st.markdown('<div class="whatsapp-action-list">', unsafe_allow_html=True)
-    if st.button("🖼️  Create an image or sticker", key="sug_img", use_container_width=True):
+    st.markdown('<div style="margin-top: 18vh;"></div>', unsafe_allow_html=True)
+    if st.button("🖼️  Create an image or sticker", key="sug_img"):
         st.session_state.starter_selected = "Create a vivid, creative visual concept description for an artistic sticker design."
         st.rerun()
-    if st.button("✏️  Write or edit", key="sug_write", use_container_width=True):
+    if st.button("✏️  Write or edit", key="sug_write"):
         st.session_state.starter_selected = "Help me write and refine a crisp, engaging introduction for a technology article."
         st.rerun()
-    if st.button("⟨ ⟩  Code review or debug", key="sug_code", use_container_width=True):
+    if st.button("⟨ ⟩  Code review or debug", key="sug_code"):
         st.session_state.starter_selected = "What are best practices for building real-time streaming APIs with clean error handling?"
         st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
 # =========================================================
-# 9. DISPLAY CHAT HISTORY & READ-ALOUD CONTROLS
+# 9. DISPLAY CHAT HISTORY
 # =========================================================
 
 for idx, message in enumerate(st.session_state.messages):
@@ -693,170 +617,22 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. JAVASCRIPT: MOUNT "+" & "🎙️" DIRECTLY INSIDE THE INPUT PILL
+# 10. JAVASCRIPT INTERACTIVITY (DRAWER & VOICE MIC)
 # =========================================================
 
 components.html(
     """
     <script>
-    function setupChatGPTInputDecorations() {
+    function initAliaInteractivity() {
         try {
             const parentDoc = window.parent.document;
             if (!parentDoc) return;
 
-            const container = parentDoc.querySelector('[data-testid="stChatInputContainer"]');
-            const submitBtn = parentDoc.querySelector('[data-testid="stChatInputSubmitButton"]');
-            const textareaWrap = parentDoc.querySelector('[data-testid="stChatInputContainer"] [data-baseweb="textarea"]');
-            const textarea = parentDoc.querySelector('textarea[data-testid="stChatInputTextArea"]');
-
-            if (container && textareaWrap && submitBtn) {
-                // 1. INJECT "+" PLUS BUTTON ON THE LEFT SIDE OF INPUT
-                let plusBtn = parentDoc.getElementById('alia-chat-plus-btn');
-                if (!plusBtn) {
-                    plusBtn = parentDoc.createElement('button');
-                    plusBtn.id = 'alia-chat-plus-btn';
-                    plusBtn.type = 'button';
-                    plusBtn.innerHTML = `
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                    `;
-                    plusBtn.title = "Add photos or files";
-                    plusBtn.style.cssText = `
-                        background: transparent;
-                        border: none;
-                        color: #94A3B8;
-                        width: 36px;
-                        height: 36px;
-                        border-radius: 50%;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        cursor: pointer;
-                        flex-shrink: 0;
-                        transition: color 0.15s, background-color 0.15s;
-                        margin-right: 2px;
-                    `;
-                    plusBtn.onmouseenter = () => { plusBtn.style.color = '#FFFFFF'; plusBtn.style.backgroundColor = 'rgba(255,255,255,0.08)'; };
-                    plusBtn.onmouseleave = () => { plusBtn.style.color = '#94A3B8'; plusBtn.style.backgroundColor = 'transparent'; };
-
-                    plusBtn.onclick = (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const fileInput = parentDoc.querySelector('#alia-hidden-file-uploader input[type="file"]');
-                        if (fileInput) fileInput.click();
-                    };
-
-                    container.insertBefore(plusBtn, textareaWrap);
-                }
-
-                // 2. INJECT "🎙️" VOICE MIC BUTTON ON THE RIGHT (BEFORE SUBMIT BUTTON)
-                let micBtn = parentDoc.getElementById('alia-chat-mic-btn');
-                if (!micBtn) {
-                    micBtn = parentDoc.createElement('button');
-                    micBtn.id = 'alia-chat-mic-btn';
-                    micBtn.type = 'button';
-                    micBtn.innerHTML = `
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                            <line x1="12" y1="19" x2="12" y2="23"></line>
-                            <line x1="8" y1="23" x2="16" y2="23"></line>
-                        </svg>
-                    `;
-                    micBtn.title = "Voice dictation";
-                    micBtn.style.cssText = `
-                        background: transparent;
-                        border: none;
-                        color: #94A3B8;
-                        width: 36px;
-                        height: 36px;
-                        border-radius: 50%;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        cursor: pointer;
-                        flex-shrink: 0;
-                        transition: color 0.15s, background-color 0.15s, transform 0.15s;
-                        margin-right: 4px;
-                    `;
-
-                    let recognition = null;
-                    let isListening = false;
-
-                    micBtn.onmouseenter = () => { if (!isListening) { micBtn.style.color = '#FFFFFF'; micBtn.style.backgroundColor = 'rgba(255,255,255,0.08)'; } };
-                    micBtn.onmouseleave = () => { if (!isListening) { micBtn.style.color = '#94A3B8'; micBtn.style.backgroundColor = 'transparent'; } };
-
-                    micBtn.onclick = (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-
-                        const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
-                        if (!SpeechRec) {
-                            alert('Voice dictation is supported in Chrome, Edge, and Safari with microphone permissions enabled.');
-                            return;
-                        }
-
-                        if (isListening) {
-                            if (recognition) recognition.stop();
-                            isListening = false;
-                            micBtn.style.color = '#94A3B8';
-                            micBtn.style.backgroundColor = 'transparent';
-                            micBtn.style.transform = 'scale(1)';
-                            return;
-                        }
-
-                        recognition = new SpeechRec();
-                        recognition.continuous = false;
-                        recognition.interimResults = true;
-                        recognition.lang = 'en-US';
-
-                        recognition.onstart = () => {
-                            isListening = true;
-                            micBtn.style.color = '#60A5FA';
-                            micBtn.style.backgroundColor = 'rgba(96, 165, 250, 0.15)';
-                            micBtn.style.transform = 'scale(1.15)';
-                        };
-
-                        recognition.onresult = (ev) => {
-                            let transcript = '';
-                            for (let i = ev.resultIndex; i < ev.results.length; ++i) {
-                                transcript += ev.results[i][0].transcript;
-                            }
-                            if (transcript && textarea) {
-                                textarea.value = (textarea.value ? textarea.value + ' ' + transcript : transcript).trim();
-                                textarea.dispatchEvent(new Event('input', { bubbles: true }));
-                                textarea.dispatchEvent(new Event('change', { bubbles: true }));
-                            }
-                        };
-
-                        recognition.onend = () => {
-                            isListening = false;
-                            micBtn.style.color = '#94A3B8';
-                            micBtn.style.backgroundColor = 'transparent';
-                            micBtn.style.transform = 'scale(1)';
-                        };
-
-                        recognition.onerror = () => {
-                            isListening = false;
-                            micBtn.style.color = '#94A3B8';
-                            micBtn.style.backgroundColor = 'transparent';
-                            micBtn.style.transform = 'scale(1)';
-                        };
-
-                        recognition.start();
-                    };
-
-                    container.insertBefore(micBtn, submitBtn);
-                }
-            }
-
-            // Top drawer button logic
             const drawerBtn = parentDoc.getElementById('custom-drawer-btn');
             const drawerOverlay = parentDoc.getElementById('custom-drawer-overlay');
             const closeDrawerBtn = parentDoc.getElementById('close-drawer-btn');
             const drawerNewChat = parentDoc.getElementById('drawer-new-chat');
+            const drawerOfflineToggle = parentDoc.getElementById('drawer-offline-toggle');
 
             if (drawerBtn && drawerOverlay && !drawerBtn._wired) {
                 drawerBtn._wired = true;
@@ -877,7 +653,9 @@ components.html(
             if (drawerOverlay && !drawerOverlay._clickWired) {
                 drawerOverlay._clickWired = true;
                 drawerOverlay.onclick = (e) => {
-                    if (e.target === drawerOverlay) drawerOverlay.style.display = 'none';
+                    if (e.target === drawerOverlay) {
+                        drawerOverlay.style.display = 'none';
+                    }
                 };
             }
 
@@ -885,6 +663,13 @@ components.html(
                 drawerNewChat._wired = true;
                 drawerNewChat.onclick = (e) => {
                     e.preventDefault();
+                    window.parent.location.reload();
+                };
+            }
+
+            if (drawerOfflineToggle && !drawerOfflineToggle._wired) {
+                drawerOfflineToggle._wired = true;
+                drawerOfflineToggle.onchange = (e) => {
                     window.parent.location.reload();
                 };
             }
@@ -906,18 +691,82 @@ components.html(
                     window.parent.location.reload();
                 };
             }
+
+            const voiceDictateBtn = parentDoc.getElementById('voice-dictate-btn');
+            const inputEl = parentDoc.querySelector('textarea[data-testid="stChatInput"]');
+            if (voiceDictateBtn && inputEl && !voiceDictateBtn._wired) {
+                voiceDictateBtn._wired = true;
+                let recognition = null;
+                let isListening = false;
+
+                voiceDictateBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
+                    if (!SpeechRec) {
+                        alert('Voice dictation is supported in Chrome, Edge, and Safari with microphone permissions enabled.');
+                        return;
+                    }
+
+                    if (isListening) {
+                        if (recognition) recognition.stop();
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                        return;
+                    }
+
+                    recognition = new SpeechRec();
+                    recognition.continuous = false;
+                    recognition.interimResults = true;
+                    recognition.lang = 'en-US';
+
+                    recognition.onstart = () => {
+                        isListening = true;
+                        voiceDictateBtn.style.color = '#EF4444';
+                        voiceDictateBtn.style.transform = 'scale(1.2)';
+                    };
+
+                    recognition.onresult = (ev) => {
+                        let transcript = '';
+                        for (let i = ev.resultIndex; i < ev.results.length; ++i) {
+                            transcript += ev.results[i][0].transcript;
+                        }
+                        if (transcript) {
+                            inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
+                            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    };
+
+                    recognition.onend = () => {
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                    };
+
+                    recognition.onerror = () => {
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                    };
+
+                    recognition.start();
+                };
+            }
         } catch (err) {}
     }
 
-    setTimeout(setupChatGPTInputDecorations, 200);
-    setInterval(setupChatGPTInputDecorations, 400);
+    setTimeout(initAliaInteractivity, 200);
+    setInterval(initAliaInteractivity, 700);
     </script>
     """,
     height=0,
 )
 
 # =========================================================
-# 11. STREAMLIT NATIVE ST.CHAT_INPUT WITH CHATGPT CAPSULE
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT
 # =========================================================
 
 prompt_text = st.chat_input("Ask ALIA AI...")
@@ -931,10 +780,6 @@ elif st.session_state.starter_selected:
 
 if final_prompt:
     image_to_show = st.session_state.pending_image
-
-    if st.session_state.pending_file_context:
-        final_prompt += st.session_state.pending_file_context
-        st.session_state.pending_file_context = None
 
     user_message = {"role": "user", "content": final_prompt}
     if image_to_show is not None:
