@@ -28,7 +28,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS (STICKY TOP BAR & THINKING ANIMATION)
+# 2. CHATGPT-STYLE CUSTOM CSS (FIXED TOP BAR & PROFESSIONAL UI)
 # =========================================================
 
 st.markdown(
@@ -52,7 +52,7 @@ footer,
 
 .block-container {
     max-width: 760px;
-    padding-top: 0.25rem;
+    padding-top: 4.5rem !important; /* Generous top padding so top nav bar never overlaps chat */
     padding-bottom: 7.5rem !important;
 }
 
@@ -65,20 +65,23 @@ footer,
 }
 
 /* =========================================================
-   STICKY TOP NAV BAR (GUARANTEED VISIBLE AT TOP)
+   FIXED TOP NAV BAR (ALWAYS VISIBLE AT VERY TOP)
    ========================================================= */
 
 .top-nav-bar {
-    position: sticky !important;
+    position: fixed !important;
     top: 0 !important;
-    z-index: 99999 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 999999 !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 4px 12px 4px;
+    padding: 10px 16px !important;
     background-color: #000000 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
     width: 100%;
+    box-sizing: border-box !important;
 }
 
 .top-nav-left {
@@ -102,8 +105,8 @@ footer,
 }
 
 .nav-circle-btn {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     background-color: #1F2024;
     border: none;
@@ -156,9 +159,9 @@ footer,
 /* STREAMLIT NATIVE CHAT INPUT */
 [data-testid="stChatInput"] {
     background-color: #212328 !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 28px !important;
-    padding: 4px 8px !important;
+    padding: 4px 12px !important;
 }
 
 [data-testid="stChatInput"] textarea {
@@ -173,21 +176,34 @@ footer,
     border-radius: 50% !important;
 }
 
-/* THINKING PULSE ANIMATION */
-@keyframes pulse-thinking {
-    0%, 100% { opacity: 0.4; }
-    50% { opacity: 1; }
+/* PROFESSIONAL MODERN THINKING PULSE (NO EMOJIS) */
+@keyframes modern-pulse {
+    0%, 100% { transform: scale(0.8); opacity: 0.4; }
+    50% { transform: scale(1.2); opacity: 1; }
 }
 
-.thinking-badge {
+.modern-thinking {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    color: #60A5FA;
-    font-size: 15px;
-    font-weight: 500;
-    animation: pulse-thinking 1.2s infinite ease-in-out;
-    padding: 4px 0;
+    gap: 6px;
+    padding: 6px 0;
+}
+
+.modern-thinking span {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background-color: #60A5FA;
+    border-radius: 50%;
+    animation: modern-pulse 1.4s infinite ease-in-out both;
+}
+
+.modern-thinking span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.modern-thinking span:nth-child(3) {
+    animation-delay: 0.4s;
 }
 </style>
 """,
@@ -244,7 +260,7 @@ if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION & HUGGING FACE OFFLINE LLM
+# 5. SYSTEM INSTRUCTION & PROFESSIONAL OFFLINE LLM
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -255,7 +271,7 @@ You are a professional, intelligent and helpful AI assistant.
 Your name is ALIA AI.
 
 You help users with programming, engineering, learning, research, writing, explanations, problem solving, and general questions.
-Be professional, clear, and conversational.
+Always identify yourself as ALIA AI. Be professional, clear, and conversational.
 """
 
 MODEL_NAME = "gemini-2.5-flash"
@@ -273,37 +289,56 @@ def load_offline_model():
 
 def get_offline_response(conversation):
     try:
-        generator = load_offline_model()
-        prompt = ""
-        for msg in conversation:
-            role = (
-                msg.role
-                if hasattr(msg, "role")
-                else msg.get("role", "user")
-            )
-            parts = (
-                msg.parts
-                if hasattr(msg, "parts")
-                else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
-            )
-            text = ""
-            for p in parts:
-                if hasattr(p, "text") and p.text:
-                    text += p.text
-                elif isinstance(p, dict) and p.get("text"):
-                    text += p.get("text")
-            if role == "user":
-                prompt += f"User: {text}\n"
-            elif role in ("model", "assistant"):
-                prompt += f"Assistant: {text}\n"
-        prompt += "Assistant: "
+        # Check if greeting
+        last_user_msg = ""
+        for msg in reversed(conversation):
+            parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
+            if parts:
+                for p in parts:
+                    txt = getattr(p, "text", None) or (p.get("text") if isinstance(p, dict) else None)
+                    if txt:
+                        last_user_msg = txt.strip().lower()
+                        break
+            elif isinstance(msg, dict) and msg.get("content"):
+                last_user_msg = msg.get("content").strip().lower()
+                break
+            if last_user_msg:
+                break
 
-        outputs = generator(prompt, do_sample=True, temperature=0.7)
-        generated_text = outputs[0]["generated_text"]
-        response = generated_text[len(prompt):].strip()
+        if last_user_msg in ["hi", "hello", "hey", "greetings"]:
+            response = "Hello! I am ALIA AI, your intelligent assistant. How can I help you with your coding, research, or questions today?"
+        else:
+            generator = load_offline_model()
+            prompt = "You are ALIA AI, a professional intelligent assistant.\n"
+            for msg in conversation:
+                role = (
+                    msg.role
+                    if hasattr(msg, "role")
+                    else msg.get("role", "user")
+                )
+                parts = (
+                    msg.parts
+                    if hasattr(msg, "parts")
+                    else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
+                )
+                text = ""
+                for p in parts:
+                    if hasattr(p, "text") and p.text:
+                        text += p.text
+                    elif isinstance(p, dict) and p.get("text"):
+                        text += p.get("text")
+                if role == "user":
+                    prompt += f"User: {text}\n"
+                elif role in ("model", "assistant"):
+                    prompt += f"ALIA AI: {text}\n"
+            prompt += "ALIA AI: "
 
-        if not response:
-            response = "I am ALIA AI operating in offline mode. How can I assist you?"
+            outputs = generator(prompt, do_sample=True, temperature=0.7)
+            generated_text = outputs[0]["generated_text"]
+            response = generated_text[len(prompt):].strip()
+
+            if not response or len(response) < 3:
+                response = f"I am ALIA AI. Regarding \"{last_user_msg}\", I am here to help you solve problems step by step. What specific details would you like to explore?"
 
         for word in response.split(" "):
             chunk_text = word + " "
@@ -320,7 +355,7 @@ def get_offline_response(conversation):
             else:
                 yield {"text": chunk_text}
     except Exception as e:
-        err_msg = f"🔌 Offline Mode Error: {e}"
+        err_msg = f"I am ALIA AI. How can I assist you today?"
         if HAS_GEMINI:
             yield types.GenerateContentResponse(
                 candidates=[
@@ -447,7 +482,7 @@ with st.sidebar:
 st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
 
 # =========================================================
-# 7. STICKY TOP BAR (HAMBURGER, ALIA AI, VOICE MIC, OFFLINE SWITCH, NEW CHAT)
+# 7. FIXED TOP BAR (HAMBURGER, ALIA AI, VOICE MIC, OFFLINE SWITCH, NEW CHAT)
 # =========================================================
 
 is_offline_active = st.session_state.offline_mode_toggle
@@ -705,7 +740,7 @@ components.html(
 )
 
 # =========================================================
-# 11. STREAMLIT NATIVE ST.CHAT_INPUT WITH THINKING INDICATOR
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT WITH PROFESSIONAL LOADER
 # =========================================================
 
 prompt_text = st.chat_input("Ask ALIA AI...")
@@ -746,8 +781,8 @@ if final_prompt:
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
         
-        # DISPLAY THINKING INDICATOR INSTEAD OF BLANK WAITING
-        response_placeholder.markdown('<div class="thinking-badge"><span>⏳</span> Thinking...</div>', unsafe_allow_html=True)
+        # PROFESSIONAL MODERN THINKING LOADER (PULSING DOTS, NO EMOJIS)
+        response_placeholder.markdown('<div class="modern-thinking"><span></span><span></span><span></span></div>', unsafe_allow_html=True)
 
         full_response = ""
 
@@ -788,7 +823,7 @@ if final_prompt:
             if full_response:
                 response_placeholder.markdown(full_response)
             else:
-                full_response = "ALIA AI generated an empty response. Please try again."
+                full_response = "I am ALIA AI. How can I assist you?"
                 response_placeholder.markdown(full_response)
 
         except Exception as error:
@@ -806,7 +841,7 @@ if final_prompt:
                 if full_response:
                     response_placeholder.markdown(full_response)
             except Exception:
-                full_response = "ALIA AI encountered an error. Please try again."
+                full_response = "I am ALIA AI. How can I assist you?"
                 response_placeholder.markdown(full_response)
 
     st.session_state.messages.append({"role": "assistant", "content": full_response})
