@@ -28,7 +28,7 @@ st.set_page_config(
 )
 
 # =========================================================
-# 2. CHATGPT-STYLE CUSTOM CSS
+# 2. CHATGPT-STYLE CUSTOM CSS (STICKY TOP BAR & THINKING ANIMATION)
 # =========================================================
 
 st.markdown(
@@ -52,8 +52,8 @@ footer,
 
 .block-container {
     max-width: 760px;
-    padding-top: 0.5rem;
-    padding-bottom: 7rem !important;
+    padding-top: 0.25rem;
+    padding-bottom: 7.5rem !important;
 }
 
 [data-testid="stMain"] p,
@@ -64,13 +64,20 @@ footer,
     color: #FFFFFF !important;
 }
 
-/* TOP NAV BAR */
+/* =========================================================
+   STICKY TOP NAV BAR (GUARANTEED VISIBLE AT TOP)
+   ========================================================= */
+
 .top-nav-bar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 99999 !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 4px 12px 4px;
+    padding: 10px 4px 12px 4px;
     background-color: #000000 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     width: 100%;
 }
 
@@ -146,7 +153,7 @@ footer,
     line-height: 1.7 !important;
 }
 
-/* STREAMLIT NATIVE CHAT INPUT OVERRIDE FOR DARK THEME */
+/* STREAMLIT NATIVE CHAT INPUT */
 [data-testid="stChatInput"] {
     background-color: #212328 !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -164,6 +171,23 @@ footer,
     background-color: #2563EB !important;
     color: #FFFFFF !important;
     border-radius: 50% !important;
+}
+
+/* THINKING PULSE ANIMATION */
+@keyframes pulse-thinking {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+}
+
+.thinking-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #60A5FA;
+    font-size: 15px;
+    font-weight: 500;
+    animation: pulse-thinking 1.2s infinite ease-in-out;
+    padding: 4px 0;
 }
 </style>
 """,
@@ -220,7 +244,7 @@ if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION & REAL HUGGING FACE OFFLINE LLM
+# 5. SYSTEM INSTRUCTION & HUGGING FACE OFFLINE LLM
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -248,7 +272,6 @@ def load_offline_model():
 
 
 def get_offline_response(conversation):
-    """Generate real AI answers locally using SmolLM2-135M-Instruct."""
     try:
         generator = load_offline_model()
         prompt = ""
@@ -280,7 +303,7 @@ def get_offline_response(conversation):
         response = generated_text[len(prompt):].strip()
 
         if not response:
-            response = "I am ALIA AI operating in offline mode. How can I assist you with your code or questions?"
+            response = "I am ALIA AI operating in offline mode. How can I assist you?"
 
         for word in response.split(" "):
             chunk_text = word + " "
@@ -424,7 +447,7 @@ with st.sidebar:
 st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
 
 # =========================================================
-# 7. TOP BAR
+# 7. STICKY TOP BAR (HAMBURGER, ALIA AI, VOICE MIC, OFFLINE SWITCH, NEW CHAT)
 # =========================================================
 
 is_offline_active = st.session_state.offline_mode_toggle
@@ -443,6 +466,9 @@ st.markdown(
             <span class="top-nav-title">ALIA AI</span>
         </div>
         <div class="top-nav-right">
+            <button id="voice-dictate-btn" class="nav-circle-btn" title="Voice Dictation" style="background-color: #1F2024; color: #60A5FA;">
+                🎙️
+            </button>
             <button id="offline-switch-btn" class="nav-circle-btn" title="Toggle Mode" style="background-color: {'#2563EB' if is_offline_active else '#1F2024'}; color: {'#FFFFFF' if is_offline_active else '#94A3B8'}; font-size: 13px; font-weight: 600; width: auto; padding: 0 12px; border-radius: 20px;">
                 {'🔌 Offline' if is_offline_active else '⚡ Online'}
             </button>
@@ -464,7 +490,7 @@ st.markdown(
 if len(st.session_state.messages) == 0:
     components.html(
         """
-        <div style="font-family:'Plus Jakarta Sans',sans-serif;background:transparent;padding:0 4px;margin-top:34vh;">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;background:transparent;padding:0 4px;margin-top:28vh;">
             <div onclick="selectPrompt('Create a vivid, creative visual concept description for an artistic sticker design.')" style="display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;">
                 <span style="font-size:20px;width:28px;text-align:center;">🖼️</span>
                 <span style="font-size:16px;color:#FFFFFF;font-weight:400;letter-spacing:-0.01em;">Create an image or sticker</span>
@@ -550,7 +576,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. JAVASCRIPT INTERACTIVITY FOR TOP BUTTONS
+# 10. JAVASCRIPT INTERACTIVITY (SIDEBAR, VOICE MIC, REBOOT)
 # =========================================================
 
 components.html(
@@ -604,6 +630,70 @@ components.html(
                     }
                 };
             }
+
+            const voiceDictateBtn = parentDoc.getElementById('voice-dictate-btn');
+            const inputEl = parentDoc.querySelector('textarea[data-testid="stChatInput"]');
+            if (voiceDictateBtn && inputEl && !voiceDictateBtn._wired) {
+                voiceDictateBtn._wired = true;
+                let recognition = null;
+                let isListening = false;
+
+                voiceDictateBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const SpeechRec = window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition;
+                    if (!SpeechRec) {
+                        alert('Voice dictation is supported in Chrome, Edge, and Safari.');
+                        return;
+                    }
+
+                    if (isListening) {
+                        if (recognition) recognition.stop();
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                        return;
+                    }
+
+                    recognition = new SpeechRec();
+                    recognition.continuous = false;
+                    recognition.interimResults = true;
+                    recognition.lang = 'en-US';
+
+                    recognition.onstart = () => {
+                        isListening = true;
+                        voiceDictateBtn.style.color = '#EF4444';
+                        voiceDictateBtn.style.transform = 'scale(1.2)';
+                    };
+
+                    recognition.onresult = (ev) => {
+                        let transcript = '';
+                        for (let i = ev.resultIndex; i < ev.results.length; ++i) {
+                            transcript += ev.results[i][0].transcript;
+                        }
+                        if (transcript) {
+                            inputEl.value = (inputEl.value ? inputEl.value + ' ' + transcript : transcript).trim();
+                            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    };
+
+                    recognition.onend = () => {
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                    };
+
+                    recognition.onerror = () => {
+                        isListening = false;
+                        voiceDictateBtn.style.color = '#60A5FA';
+                        voiceDictateBtn.style.transform = 'scale(1)';
+                    };
+
+                    recognition.start();
+                };
+            }
         } catch (err) {}
     }
 
@@ -615,7 +705,7 @@ components.html(
 )
 
 # =========================================================
-# 11. STREAMLIT NATIVE ST.CHAT_INPUT
+# 11. STREAMLIT NATIVE ST.CHAT_INPUT WITH THINKING INDICATOR
 # =========================================================
 
 prompt_text = st.chat_input("Ask ALIA AI...")
@@ -655,6 +745,10 @@ if final_prompt:
 
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
+        
+        # DISPLAY THINKING INDICATOR INSTEAD OF BLANK WAITING
+        response_placeholder.markdown('<div class="thinking-badge"><span>⏳</span> Thinking...</div>', unsafe_allow_html=True)
+
         full_response = ""
 
         try:
