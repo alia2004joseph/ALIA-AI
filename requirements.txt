@@ -1,8 +1,8 @@
-streamlit
+streamlit>=1.52.0
 google-genai
-google-generativeai
 Pillow
 torch
 transformers
 accelerate
 ddgs
+pypdf
