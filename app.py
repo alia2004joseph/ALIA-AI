@@ -1,7 +1,13 @@
+from datetime import datetime, timezone
+import html
 import inspect
 import io
+import json
 import os
 import re
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
@@ -72,16 +78,18 @@ code, pre, [data-testid="stCode"] {
     font-family: 'JetBrains Mono', monospace !important;
 }
 
-/* Hide non-essential Streamlit chrome without touching sidebar toggle */
+/* Hide only Streamlit deploy/status clutter — NEVER hide stToolbar or sidebar expand button */
 [data-testid="stStatusWidget"],
-footer,
+[data-testid="stToolbarActions"],
+[data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"],
 [data-testid="stDecoration"],
-[data-testid="stToolbar"] {
+footer {
     display: none !important;
     visibility: hidden !important;
 }
 
-/* Native top header bar with hamburger + ALIA AI branding */
+/* Native top header bar with visible sidebar toggle + ALIA AI branding */
 [data-testid="stHeader"] {
     background-color: #000000 !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -100,21 +108,34 @@ footer,
     letter-spacing: -0.02em;
     color: #FFFFFF;
     pointer-events: none;
+    z-index: 2;
 }
 
-/* Native sidebar expand/collapse hamburger button (44x44 touch target) */
-[data-testid="stExpandSidebarButton"],
-[data-testid="collapsedControl"] {
-    display: flex !important;
+/* Native sidebar expand/collapse button across Streamlit 1.4x–1.5x */
+div[data-testid="stExpandSidebarButton"],
+div[data-testid="stSidebarCollapsedControl"],
+div[data-testid="collapsedControl"] {
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     visibility: visible !important;
+    opacity: 1 !important;
+    background: transparent !important;
+    border: none !important;
     margin-left: 8px !important;
+    z-index: 5 !important;
 }
 
+button[data-testid="stExpandSidebarButton"],
 [data-testid="stExpandSidebarButton"] button,
+[data-testid="stSidebarCollapsedControl"] button,
 [data-testid="collapsedControl"] button,
 [data-testid="stSidebarCollapseButton"] button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
     width: 44px !important;
     height: 44px !important;
     min-width: 44px !important;
@@ -122,24 +143,28 @@ footer,
     border-radius: 50% !important;
     background-color: #1F2024 !important;
     color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
     transition: background-color 0.15s ease !important;
 }
 
+button[data-testid="stExpandSidebarButton"]:hover,
 [data-testid="stExpandSidebarButton"] button:hover,
+[data-testid="stSidebarCollapsedControl"] button:hover,
 [data-testid="collapsedControl"] button:hover,
 [data-testid="stSidebarCollapseButton"] button:hover {
     background-color: #2A2B30 !important;
 }
 
+[data-testid="stExpandSidebarButton"] span,
+[data-testid="stSidebarCollapsedControl"] span,
+[data-testid="collapsedControl"] span,
+[data-testid="stSidebarCollapseButton"] span,
 [data-testid="stExpandSidebarButton"] svg,
+[data-testid="stSidebarCollapsedControl"] svg,
 [data-testid="collapsedControl"] svg,
 [data-testid="stSidebarCollapseButton"] svg {
-    fill: #FFFFFF !important;
     color: #FFFFFF !important;
+    fill: #FFFFFF !important;
 }
 
 .block-container {
@@ -176,36 +201,26 @@ footer,
 }
 
 /* =========================================================
-   ZERO-STATE ACTION SUGGESTIONS (BORDERLESS THUMB ROWS)
+   CLEAN EMPTY WELCOME STATE
    ========================================================= */
 
-.alia-starter-list {
-    margin-top: 22vh;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 4px;
+.alia-empty-state {
+    margin-top: 30vh;
+    text-align: center;
+    padding: 0 16px;
 }
 
-.alia-starter-list .stButton > button {
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: #FFFFFF !important;
-    text-align: left !important;
-    justify-content: flex-start !important;
-    min-height: 48px !important;
-    padding: 12px 14px !important;
-    font-size: 15.5px !important;
-    font-weight: 400 !important;
-    width: 100% !important;
-    border-radius: 12px !important;
-    transition: background-color 0.15s ease !important;
+.alia-empty-title {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    margin-bottom: 6px;
 }
 
-.alia-starter-list .stButton > button:hover {
-    background-color: rgba(255, 255, 255, 0.06) !important;
+.alia-empty-subtitle {
+    font-size: 14px;
+    color: #94A3B8;
 }
 
 /* =========================================================
@@ -226,7 +241,7 @@ footer,
 }
 
 /* =========================================================
-   SINGLE-BORDER CHATGPT CAPSULE PILL COMPOSER
+   SINGLE-BORDER CHATGPT CAPSULE PILL COMPOSER (STREAMLIT 1.52+)
    ========================================================= */
 
 [data-testid="stBottom"],
@@ -237,7 +252,8 @@ footer,
     box-shadow: none !important;
 }
 
-[data-testid="stChatInput"] {
+[data-testid="stChatInput"],
+.stChatInputContainer {
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
@@ -246,17 +262,11 @@ footer,
     padding: 0 8px 16px 8px !important;
 }
 
-[data-testid="stChatInput"] > div:not([data-testid="stChatInputContainer"]) {
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    outline: none !important;
-}
-
+/* Single clean elevated capsule pill */
+.stChatInputContainer > div,
 [data-testid="stChatInputContainer"] {
     background-color: #212328 !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
     border-radius: 28px !important;
     padding: 6px 10px !important;
     min-height: 52px !important;
@@ -264,13 +274,17 @@ footer,
     transition: border-color 0.15s ease !important;
 }
 
+.stChatInputContainer > div:focus-within,
 [data-testid="stChatInputContainer"]:focus-within {
-    border-color: rgba(255, 255, 255, 0.28) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85) !important;
 }
 
-/* Flatten all nested BaseWeb input/textarea wrappers so only one border exists */
-[data-testid="stChatInputContainer"] > div,
+/* Strip inner BaseWeb borders/shadows inside the pill so only ONE border shows */
+.stChatInputContainer > div [data-baseweb="textarea"],
+.stChatInputContainer > div [data-baseweb="base-input"],
+.stChatInputContainer > div [data-baseweb="base-input"] > div,
+.stChatInputContainer > div textarea,
 [data-testid="stChatInputContainer"] [data-baseweb="textarea"],
 [data-testid="stChatInputContainer"] [data-baseweb="base-input"],
 [data-testid="stChatInputContainer"] [data-baseweb="base-input"] > div,
@@ -282,30 +296,30 @@ footer,
     outline: none !important;
 }
 
-[data-testid="stChatInputContainer"] textarea {
+[data-testid="stChatInput"] textarea {
     color: #FFFFFF !important;
     font-size: 15.5px !important;
     line-height: 1.45 !important;
     padding: 8px 4px !important;
 }
 
-[data-testid="stChatInputContainer"] textarea::placeholder {
-    color: rgba(255, 255, 255, 0.48) !important;
+[data-testid="stChatInput"] textarea::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
 }
 
 /* Composer action buttons (+ upload, mic, send) */
-[data-testid="stChatInputContainer"] button:not([data-testid="stChatInputSubmitButton"]) {
+[data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]) {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    color: #94A3B8 !important;
+    color: #CBD5E1 !important;
     min-width: 40px !important;
     min-height: 40px !important;
     border-radius: 50% !important;
     transition: color 0.15s ease, background-color 0.15s ease !important;
 }
 
-[data-testid="stChatInputContainer"] button:not([data-testid="stChatInputSubmitButton"]):hover {
+[data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]):hover {
     color: #FFFFFF !important;
     background-color: rgba(255, 255, 255, 0.08) !important;
 }
@@ -330,8 +344,8 @@ footer,
 }
 
 [data-testid="stChatInputSubmitButton"]:disabled {
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    color: rgba(255, 255, 255, 0.4) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    color: rgba(255, 255, 255, 0.45) !important;
 }
 
 /* Subtle typographic thinking shimmer */
@@ -392,16 +406,12 @@ if "current_key_index" not in st.session_state:
 if "use_search" not in st.session_state:
     st.session_state.use_search = True
 
-if "starter_selected" not in st.session_state:
-    st.session_state.starter_selected = None
-
 if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 
 def reset_conversation():
     st.session_state.messages = []
-    st.session_state.starter_selected = None
 
 
 # =========================================================
@@ -426,7 +436,7 @@ with st.sidebar:
     st.session_state.use_search = st.toggle(
         "Web Search Grounding",
         value=st.session_state.use_search,
-        help="Ground answers using live Google Search or DuckDuckGo.",
+        help="Ground answers using live Google Search, DuckDuckGo, Bing, News & Wikipedia.",
         key="sidebar_search_toggle",
     )
 
@@ -439,7 +449,10 @@ with st.sidebar:
             "Active conversation",
         )
         preview = (first_msg[:58] + "…") if len(first_msg) > 58 else first_msg
-        st.markdown(f"<div style='font-size:13px;color:#CBD5E1;padding:6px 10px;background:rgba(255,255,255,0.05);border-radius:10px;'>{preview}</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='font-size:13px;color:#CBD5E1;padding:8px 10px;background:rgba(255,255,255,0.05);border-radius:10px;'>{html.escape(preview)}</div>",
+            unsafe_allow_html=True,
+        )
     else:
         st.caption("No recent conversations")
 
@@ -452,7 +465,7 @@ with st.sidebar:
     st.caption(f"Engine: {active_engine}")
 
 # =========================================================
-# 5. SYSTEM INSTRUCTIONS, WEB GROUNDING & SMOLLM2-360M (CHATML)
+# 5. MULTI-SOURCE WEB SEARCH GROUNDING & SMOLLM2-360M (CHATML)
 # =========================================================
 
 SYSTEM_INSTRUCTION = (
@@ -463,16 +476,16 @@ SYSTEM_INSTRUCTION = (
     "use the search results provided and never fabricate unverified data."
 )
 
-LOCAL_SYSTEM_INSTRUCTION = (
-    "You are ALIA AI, a helpful, accurate, and concise AI assistant. "
-    "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
-    "Answer questions directly, factually, and clearly in plain English. "
-    "If Web Search Results are provided below, base your answer strictly on those verified results and do not invent extra facts. "
-    "If you cannot verify live information or do not know a fact, say so honestly instead of guessing."
-)
-
 MODEL_NAME = "gemini-2.5-flash"
 LOCAL_MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
+
+HTTP_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 GREETING_WORDS = {
     "hi", "hello", "hey", "greetings", "hiya", "yo",
@@ -488,7 +501,7 @@ LIVE_FACT_PATTERN = re.compile(
 
 def extract_clean_query(text: str) -> str:
     cleaned = text.split("\n\n[Uploaded File:")[0].strip()
-    return cleaned[:280]
+    return cleaned[:260]
 
 
 def is_simple_greeting(text: str) -> bool:
@@ -524,16 +537,28 @@ def needs_live_facts(text: str) -> bool:
     return bool(LIVE_FACT_PATTERN.search(clean))
 
 
-def search_web_ddg(query: str, max_results: int = 5) -> list[dict]:
+def _strip_html(raw: str) -> str:
+    no_tags = re.sub(r"<[^>]+>", " ", raw or "")
+    return re.sub(r"\s+", " ", html.unescape(no_tags)).strip()
+
+
+def _http_get_text(url: str, timeout: int = 5) -> str:
+    req = urllib.request.Request(url, headers=HTTP_HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def _search_ddgs(query: str, max_results: int = 5) -> list[dict]:
     if not HAS_DDGS:
         return []
-    clean_query = extract_clean_query(query)
-    if not clean_query:
-        return []
-    try:
-        results = []
-        with DDGS(timeout=4) as ddgs:
-            raw = ddgs.text(clean_query, region="wt-wt", safesearch="moderate", max_results=max_results)
+    results = []
+    for backend in ("auto", "duckduckgo", "bing"):
+        try:
+            client = DDGS(timeout=5)
+            try:
+                raw = client.text(query, region="us-en", safesearch="moderate", max_results=max_results, backend=backend)
+            except TypeError:
+                raw = client.text(query, max_results=max_results)
             if raw:
                 for item in raw:
                     title = (item.get("title") or "").strip()
@@ -541,9 +566,120 @@ def search_web_ddg(query: str, max_results: int = 5) -> list[dict]:
                     href = (item.get("href") or item.get("link") or "").strip()
                     if title or body:
                         results.append({"title": title, "body": body, "href": href})
+            if results:
+                return results[:max_results]
+        except Exception:
+            continue
+    return results
+
+
+def _search_bing_rss(query: str, max_results: int = 5) -> list[dict]:
+    try:
+        encoded = urllib.parse.quote_plus(query)
+        xml_text = _http_get_text(f"https://www.bing.com/search?q={encoded}&format=rss", timeout=5)
+        root = ET.fromstring(xml_text)
+        items = []
+        for item in root.findall(".//item")[:max_results]:
+            title = _strip_html(item.findtext("title") or "")
+            desc = _strip_html(item.findtext("description") or "")
+            link = (item.findtext("link") or "").strip()
+            if title or desc:
+                items.append({"title": title, "body": desc, "href": link})
+        return items
+    except Exception:
+        return []
+
+
+def _search_google_news_rss(query: str, max_results: int = 5) -> list[dict]:
+    try:
+        encoded = urllib.parse.quote_plus(query)
+        xml_text = _http_get_text(
+            f"https://news.google.com/rss/search?q={encoded}&hl=en-US&gl=US&ceid=US:en",
+            timeout=5,
+        )
+        root = ET.fromstring(xml_text)
+        items = []
+        for item in root.findall(".//item")[:max_results]:
+            title = _strip_html(item.findtext("title") or "")
+            desc = _strip_html(item.findtext("description") or "")
+            pub_date = (item.findtext("pubDate") or "").strip()
+            link = (item.findtext("link") or "").strip()
+            body = f"{desc} ({pub_date})" if pub_date and desc else (desc or f"{title} ({pub_date})")
+            if title:
+                items.append({"title": title, "body": body, "href": link})
+        return items
+    except Exception:
+        return []
+
+
+def _search_wikipedia(query: str, max_results: int = 2) -> list[dict]:
+    try:
+        search_q = re.sub(r"^(who is|what is|tell me about|explain)\s+", "", query.strip(), flags=re.IGNORECASE)
+        encoded = urllib.parse.quote_plus(search_q)
+        raw_json = _http_get_text(
+            f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={encoded}&utf8=&format=json&srlimit={max_results}",
+            timeout=5,
+        )
+        data = json.loads(raw_json)
+        hits = data.get("query", {}).get("search", [])
+        results = []
+        for hit in hits[:max_results]:
+            title = hit.get("title", "")
+            if not title:
+                continue
+            slug = urllib.parse.quote(title.replace(" ", "_"))
+            try:
+                summary_raw = _http_get_text(f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}", timeout=4)
+                summary_json = json.loads(summary_raw)
+                extract = (summary_json.get("extract") or "").strip()
+                page_url = (
+                    summary_json.get("content_urls", {}).get("desktop", {}).get("page")
+                    or f"https://en.wikipedia.org/wiki/{slug}"
+                )
+                if extract:
+                    results.append({"title": f"{title} - Wikipedia", "body": extract[:500], "href": page_url})
+            except Exception:
+                snippet = _strip_html(hit.get("snippet", ""))
+                if snippet:
+                    results.append(
+                        {"title": f"{title} - Wikipedia", "body": snippet, "href": f"https://en.wikipedia.org/wiki/{slug}"}
+                    )
         return results
     except Exception:
         return []
+
+
+def search_web_live(query: str, max_results: int = 5) -> list[dict]:
+    clean_query = extract_clean_query(query)
+    if not clean_query:
+        return []
+
+    collected: list[dict] = []
+    seen_keys: set[str] = set()
+
+    def _add_items(items: list[dict]):
+        for r in items:
+            key = (r.get("href") or r.get("title") or "").lower().strip()
+            if key and key not in seen_keys and (r.get("body") or r.get("title")):
+                seen_keys.add(key)
+                collected.append(r)
+
+    # 1. Primary multi-engine ddgs client
+    _add_items(_search_ddgs(clean_query, max_results=max_results))
+
+    # 2. Reliable cloud-friendly Bing Search RSS fallback
+    if len(collected) < 3:
+        _add_items(_search_bing_rss(clean_query, max_results=max_results))
+
+    # 3. For live news / standings / current figures, also pull Google News RSS
+    if len(collected) < 3 or needs_live_facts(clean_query):
+        _add_items(_search_google_news_rss(clean_query, max_results=3))
+
+    # 4. For biography/entity/factual lookups, pull Wikipedia verified summary
+    if len(collected) < 2 or re.search(r"\b(who is|what is|president|biography|history of)\b", clean_query, re.I):
+        _add_items(_search_wikipedia(clean_query, max_results=2))
+
+    return collected[:max_results]
 
 
 @st.cache_resource(show_spinner=False)
@@ -600,6 +736,24 @@ def _stream_plain_text(text: str):
         yield {"text": word + (" " if i < len(words) - 1 else "")}
 
 
+def _build_local_system_prompt(search_results: list[dict]) -> str:
+    today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
+    base = (
+        f"You are ALIA AI, a knowledgeable, accurate, and helpful AI assistant. Today's date is {today_str}. "
+        "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
+        "Give a clear, informative, well-written answer (2 to 4 concise sentences or clear bullet points). "
+        "When Web Search Results are provided below, rely strictly on those verified facts, dates, positions, and figures rather than older memory."
+    )
+    if search_results:
+        snippet_lines = []
+        for idx, r in enumerate(search_results, start=1):
+            body = (r.get("body") or "")[:340]
+            snippet_lines.append(f"[{idx}] {r.get('title', '')} — {body}")
+        joined = "\n".join(snippet_lines)[:1800]
+        base += f"\n\nVerified Web Search Results:\n{joined}"
+    return base
+
+
 def get_offline_response(conversation, use_search: bool = True, has_audio_only: bool = False):
     sources: list[dict] = []
 
@@ -623,12 +777,12 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
         return _stream_plain_text(greeting), sources
 
     if is_identity_question(clean_query):
-        intro = "I am ALIA AI, your intelligent assistant for coding, research, writing, and everyday questions. How can I help?"
+        intro = "I am ALIA AI, your intelligent assistant for coding, research, writing, and current questions. How can I help?"
         return _stream_plain_text(intro), sources
 
     search_results = []
     if should_search_web(last_user_msg, use_search):
-        search_results = search_web_ddg(clean_query, max_results=5)
+        search_results = search_web_live(clean_query, max_results=5)
         sources = [
             {"title": r["title"] or r["href"], "uri": r["href"]}
             for r in search_results
@@ -638,29 +792,17 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
     if not search_results and needs_live_facts(clean_query):
         offline_notice = (
             "I couldn't reach live web search right now to verify current information for that question. "
-            "Please check your connection or ensure Web Search Grounding is enabled and try again."
+            "Please check your connection or ensure Web Search Grounding is enabled in the sidebar menu and try again."
         )
         return _stream_plain_text(offline_notice), sources
 
     try:
         tokenizer, model = load_offline_model()
 
-        system_prompt = LOCAL_SYSTEM_INSTRUCTION
-        if search_results:
-            snippet_lines = []
-            for idx, r in enumerate(search_results, start=1):
-                body = r["body"][:280]
-                snippet_lines.append(f"[{idx}] {r['title']}: {body}")
-            joined_snippets = "\n".join(snippet_lines)[:1600]
-            system_prompt += (
-                "\n\nWeb Search Results (use ONLY these verified facts for current information):\n"
-                f"{joined_snippets}"
-            )
-
+        system_prompt = _build_local_system_prompt(search_results)
         chat_messages = [{"role": "system", "content": system_prompt}]
-        recent_turns = extracted_history[-6:]
-        for role, content in recent_turns:
-            chat_messages.append({"role": role, "content": content[:1400]})
+        for role, content in extracted_history[-4:]:
+            chat_messages.append({"role": role, "content": content[:1200]})
 
         prompt_str = tokenizer.apply_chat_template(
             chat_messages,
@@ -671,39 +813,33 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
         input_ids = encoded["input_ids"].to(model.device)
         attention_mask = encoded["attention_mask"].to(model.device)
 
+        gen_kwargs = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "max_new_tokens": 280,
+            "do_sample": True,
+            "temperature": 0.15,
+            "top_p": 0.9,
+            "repetition_penalty": 1.12,
+            "pad_token_id": tokenizer.eos_token_id,
+        }
+
         if HAS_TORCH:
             with torch.inference_mode():
-                outputs = model.generate(
-                    input_ids=input_ids,
-                    attention_mask=attention_mask,
-                    max_new_tokens=220,
-                    do_sample=True,
-                    temperature=0.2,
-                    top_p=0.9,
-                    repetition_penalty=1.15,
-                    pad_token_id=tokenizer.eos_token_id,
-                )
+                outputs = model.generate(**gen_kwargs)
         else:
-            outputs = model.generate(
-                input_ids=input_ids,
-                attention_mask=attention_mask,
-                max_new_tokens=220,
-                do_sample=True,
-                temperature=0.2,
-                top_p=0.9,
-                repetition_penalty=1.15,
-                pad_token_id=tokenizer.eos_token_id,
-            )
+            outputs = model.generate(**gen_kwargs)
 
         new_tokens = outputs[0][input_ids.shape[-1]:]
         decoded = tokenizer.decode(new_tokens, skip_special_tokens=True)
         response_text = _sanitize_local_output(decoded)
 
-        if not response_text or len(response_text) < 3:
+        if not response_text or len(response_text) < 20:
             if search_results:
-                response_text = search_results[0]["body"] or "Here is what I found from web search."
+                lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
+                response_text = "Here is what I found from current web results:\n\n" + "\n".join(lines)
             else:
-                response_text = "I am ALIA AI. Could you share a bit more detail so I can help you accurately?"
+                response_text = "I am ALIA AI. Could you share a bit more detail so I can give you a thorough answer?"
 
         return _stream_plain_text(response_text), sources
 
@@ -711,7 +847,7 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
         if search_results:
             summary_lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
             if summary_lines:
-                fallback_text = "Here is what I found from web search:\n\n" + "\n".join(summary_lines)
+                fallback_text = "Here is what I found from current web results:\n\n" + "\n".join(summary_lines)
                 return _stream_plain_text(fallback_text), sources
         return _stream_plain_text("I am ALIA AI. Local model inference is unavailable right now—please check your connection or retry in Online mode."), sources
 
@@ -764,7 +900,7 @@ def get_gemini_response_stream(contents, tools):
 
 
 # =========================================================
-# 7. FILE & AUDIO EXTRACTION HELPERS
+# 7. FILE EXTRACTION HELPERS
 # =========================================================
 
 
@@ -805,21 +941,19 @@ def parse_uploaded_files(files):
 
 
 # =========================================================
-# 8. ZERO-STATE STARTER SUGGESTIONS
+# 8. CLEAN EMPTY STATE (NO SUGGESTION BUTTONS)
 # =========================================================
 
 if len(st.session_state.messages) == 0:
-    st.markdown('<div class="alia-starter-list">', unsafe_allow_html=True)
-    if st.button("Create an image or sticker concept", key="sug_img", use_container_width=True):
-        st.session_state.starter_selected = "Create a vivid, creative visual concept description for an artistic sticker design."
-        st.rerun()
-    if st.button("Write or edit an introduction", key="sug_write", use_container_width=True):
-        st.session_state.starter_selected = "Help me write and refine a crisp, engaging introduction for a technology article."
-        st.rerun()
-    if st.button("Code review or debugging tips", key="sug_code", use_container_width=True):
-        st.session_state.starter_selected = "What are best practices for building real-time streaming APIs with clean error handling?"
-        st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="alia-empty-state">
+            <div class="alia-empty-title">How can I help?</div>
+            <div class="alia-empty-subtitle">Ask anything, upload a file, or record a voice note.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 # =========================================================
 # 9. RENDER CHAT HISTORY, SOURCES & READ-ALOUD CONTROLS
@@ -913,10 +1047,6 @@ if raw_input is not None:
         attached_files = list(getattr(raw_input, "files", None) or [])
         recorded_audio = getattr(raw_input, "audio", None)
 
-if not prompt_text and not attached_files and recorded_audio is None and st.session_state.starter_selected:
-    prompt_text = st.session_state.starter_selected
-    st.session_state.starter_selected = None
-
 if prompt_text or attached_files or recorded_audio is not None:
     uploaded_images, doc_context, file_names = parse_uploaded_files(attached_files)
 
@@ -956,7 +1086,6 @@ if prompt_text or attached_files or recorded_audio is not None:
         if display_text:
             st.markdown(display_text)
 
-    # Build Gemini & fallback conversation payloads
     gemini_contents = []
     for idx_m, message in enumerate(st.session_state.messages):
         role = "model" if message["role"] == "assistant" else "user"
@@ -1012,7 +1141,6 @@ if prompt_text or attached_files or recorded_audio is not None:
                     tools=tools,
                 )
             except Exception:
-                st.toast("Switching to SmolLM2-360M local mode with web grounding...")
                 response_stream, collected_sources = get_offline_response(
                     gemini_contents,
                     use_search=st.session_state.use_search,
