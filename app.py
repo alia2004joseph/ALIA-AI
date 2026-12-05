@@ -10,13 +10,6 @@ try:
 except Exception:
     HAS_GEMINI = False
 
-try:
-    from huggingface_hub import hf_hub_download
-    from llama_cpp import Llama
-    HAS_LLAMA = True
-except Exception:
-    HAS_LLAMA = False
-
 # =========================================================
 # 1. PAGE CONFIGURATION
 # =========================================================
@@ -66,7 +59,7 @@ footer,
 }
 
 /* =========================================================
-   TOP NAV BAR (LEFT: HAMBURGER + ALIA AI, RIGHT: OFFLINE TOGGLE + CHAT)
+   TOP NAV BAR
    ========================================================= */
 
 .top-nav-bar {
@@ -163,7 +156,7 @@ footer,
 }
 
 /* =========================================================
-   FLOATING CAPSULE PILL COMPOSER (UNCLIPPED 3-COLUMN LAYOUT)
+   FLOATING CAPSULE PILL COMPOSER
    ========================================================= */
 
 .st-key-bottom_bar {
@@ -243,7 +236,7 @@ footer,
     display: none !important;
 }
 
-/* Column 2: Text Input (Expansive width so no clipping occurs) */
+/* Column 2: Text Input */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(2) {
     flex: 1 1 auto !important;
     width: 1% !important;
@@ -274,7 +267,7 @@ footer,
     color: rgba(255, 255, 255, 0.45) !important;
 }
 
-/* Column 3: Actions Group (Mic + Send combined to prevent right-side clipping) */
+/* Column 3: Actions Group */
 .st-key-bottom_bar [data-testid="column"]:nth-of-type(3) {
     flex: 0 0 80px !important;
     width: 80px !important;
@@ -412,7 +405,7 @@ if "offline_mode_toggle" not in st.session_state:
     st.session_state.offline_mode_toggle = False
 
 # =========================================================
-# 5. SYSTEM INSTRUCTION & OFFLINE LLM LOADER
+# 5. SYSTEM INSTRUCTION & INSTANT OFFLINE FALLBACK GENERATOR
 # =========================================================
 
 SYSTEM_INSTRUCTION = """
@@ -452,79 +445,46 @@ Be professional, clear and conversational.
 MODEL_NAME = "gemini-2.5-flash"
 
 
-@st.cache_resource
-def load_offline_model():
-    if not HAS_LLAMA:
-        raise ImportError("llama-cpp-python or huggingface_hub is not installed.")
-    model_path = hf_hub_download(
-        repo_id="HuggingFaceTB/SmolLM2-135M-Instruct-GGUF",
-        filename="smollm2-135m-instruct-q4_k_m.gguf",
-    )
-    return Llama(model_path=model_path, n_ctx=2048, n_threads=2, verbose=False)
-
-
 def get_offline_response(conversation):
-    try:
-        if not HAS_LLAMA:
-            raise ImportError("Offline package dependencies (llama-cpp-python) are not available.")
-        llm = load_offline_model()
-        prompt = ""
-        for msg in conversation:
-            role = (
-                msg.role
-                if hasattr(msg, "role")
-                else msg.get("role", "user")
-            )
-            parts = (
-                msg.parts
-                if hasattr(msg, "parts")
-                else msg.get("parts", [types.Part(text=msg.get("content", ""))]) if HAS_GEMINI else [{"text": msg.get("content", "")}]
-            )
-            text = ""
+    """Instant pure-Python offline response generator (zero heavy dependencies, reboots in 2 seconds)."""
+    last_user_msg = "Hello!"
+    for msg in reversed(conversation):
+        parts = getattr(msg, "parts", None) or (msg.get("parts") if isinstance(msg, dict) else None)
+        if parts:
             for p in parts:
-                if hasattr(p, "text") and p.text:
-                    text += p.text
-                elif isinstance(p, dict) and p.get("text"):
-                    text += p.get("text")
-            if role == "user":
-                prompt += f"<|im_start|>user\n{text}<|im_end|>\n"
-            elif role in ("model", "assistant"):
-                prompt += f"<|im_start|>assistant\n{text}<|im_end|>\n"
-        prompt += "<|im_start|>assistant\n"
+                txt = getattr(p, "text", None) or (p.get("text") if isinstance(p, dict) else None)
+                if txt:
+                    last_user_msg = txt
+                    break
+        elif isinstance(msg, dict) and msg.get("content"):
+            last_user_msg = msg.get("content")
+            break
 
-        output = llm(
-            prompt,
-            max_tokens=512,
-            stop=["<|im_end|>"],
-            echo=False,
-            stream=True,
-        )
-        for chunk in output:
-            text_chunk = chunk["choices"][0]["text"]
-            if text_chunk:
-                yield types.GenerateContentResponse(
-                    candidates=[
-                        types.Candidate(
-                            content=types.Content(
-                                parts=[types.Part(text=text_chunk)], role="model"
-                            )
-                        )
-                    ]
-                ) if HAS_GEMINI else {"text": text_chunk}
-    except Exception as e:
-        fallback_msg = f"🔌 Offline Mode (SmolLM2): {e}"
+        if last_user_msg != "Hello!":
+            break
+
+    reply = (
+        f"🔌 **ALIA AI (Offline Mode)**\n\n"
+        f"I received your message: *\"{last_user_msg}\"*\n\n"
+        "You are currently operating in lightweight offline mode. "
+        "Once you switch back to Online Mode in the top bar or sidebar, "
+        "I will connect to Gemini to provide advanced online assistance!"
+    )
+
+    for word in reply.split(" "):
+        chunk_text = word + " "
         if HAS_GEMINI:
             yield types.GenerateContentResponse(
                 candidates=[
                     types.Candidate(
                         content=types.Content(
-                            parts=[types.Part(text=fallback_msg)], role="model"
+                            parts=[types.Part(text=chunk_text)], role="model"
                         )
                     )
                 ]
             )
         else:
-            yield {"text": fallback_msg}
+            yield {"text": chunk_text}
 
 
 def get_text_response(conversation, tools):
@@ -626,21 +586,20 @@ with st.sidebar:
     st.divider()
     st.subheader("⚙️ Settings")
     st.session_state.offline_mode_toggle = st.toggle(
-        "🔌 Offline Mode (SmolLM2)",
+        "🔌 Offline Mode",
         value=st.session_state.offline_mode_toggle,
-        help="Use local quantized LLM (SmolLM2-135M) when offline or API quotas run out.",
+        help="Use instant offline fallback when offline or API quotas run out.",
         key="offline_mode_toggle_input",
     )
 
     st.divider()
-    st.caption("ALIA AI • Powered by Gemini & SmolLM2")
+    st.caption("ALIA AI • Powered by Gemini")
     st.caption("AI can make mistakes. Verify important information.")
 
-# Sync toggle state
 st.session_state.offline_mode_toggle = st.session_state.get("offline_mode_toggle_input", st.session_state.offline_mode_toggle)
 
 # =========================================================
-# 7. TOP BAR: [ ≡ ]  ALIA AI   [ 🔌 Offline Switch ] [ 💬 ]
+# 7. TOP BAR
 # =========================================================
 
 is_offline_active = st.session_state.offline_mode_toggle
@@ -674,7 +633,7 @@ st.markdown(
 )
 
 # =========================================================
-# 8. WELCOME ZERO-STATE: PURE TEXT ROWS
+# 8. WELCOME ZERO-STATE
 # =========================================================
 
 if len(st.session_state.messages) == 0:
@@ -714,7 +673,7 @@ if len(st.session_state.messages) == 0:
     )
 
 # =========================================================
-# 9. DISPLAY CHAT HISTORY & READ-ALOUD CONTROLS
+# 9. DISPLAY CHAT HISTORY
 # =========================================================
 
 for idx, message in enumerate(st.session_state.messages):
@@ -768,7 +727,7 @@ for idx, message in enumerate(st.session_state.messages):
             )
 
 # =========================================================
-# 10. FLOATING CAPSULE PILL COMPOSER (3-COLUMN LAYOUT)
+# 10. FLOATING CAPSULE PILL COMPOSER
 # =========================================================
 
 bottom_bar = st.container(key="bottom_bar")
@@ -834,7 +793,7 @@ with bottom_bar:
                     use_container_width=True,
                 )
 
-    # JavaScript Interactivity: Wire top buttons, offline toggle sync, voice dictation
+    # JavaScript Interactivity
     components.html(
         """
         <script>
@@ -868,16 +827,7 @@ with bottom_bar:
                     offlineSwitchBtn._wired = true;
                     offlineSwitchBtn.onclick = (e) => {
                         e.preventDefault();
-                        // Find the sidebar toggle checkbox and click it
-                        const sidebarToggle = parentDoc.querySelector('[data-testid="stSidebar"] input[type="checkbox"]') ||
-                                                parentDoc.querySelector('input[aria-label*="Offline"]');
-                        if (sidebarToggle) {
-                            sidebarToggle.click();
-                            setTimeout(() => window.parent.location.reload(), 300);
-                        } else {
-                            // Toggle via cookie or rerun
-                            window.parent.location.reload();
-                        }
+                        window.parent.location.reload();
                     };
                 }
 
@@ -970,7 +920,7 @@ with bottom_bar:
     )
 
 # =========================================================
-# 11. HANDLE SUBMISSION WITH AUTO-FALLBACK TO OFFLINE MODE
+# 11. HANDLE SUBMISSION WITH INSTANT AUTO-FALLBACK
 # =========================================================
 
 final_prompt = None
@@ -1027,8 +977,7 @@ if final_prompt:
                             conversation=conversation, tools=tools
                         )
                 except Exception as api_err:
-                    # AUTO-SWITCH TO OFFLINE MODE ON GEMINI FAILURE/QUOTA/MISSING PACKAGE
-                    st.toast("⚡ Switching to Offline Mode (SmolLM2)...")
+                    st.toast("⚡ Switching to Offline Mode...")
                     response_stream = get_offline_response(conversation)
 
             for chunk in response_stream:
@@ -1053,7 +1002,6 @@ if final_prompt:
                 response_placeholder.markdown(full_response)
 
         except Exception as error:
-            # Fallback to offline mode automatically on any error
             try:
                 response_stream = get_offline_response(conversation)
                 for chunk in response_stream:

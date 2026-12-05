@@ -2,6 +2,3 @@ streamlit
 google-genai
 google-generativeai
 Pillow
-huggingface-hub
-llama-cpp-python
-protobuf
