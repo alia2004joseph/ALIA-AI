@@ -1,8 +1,10 @@
+import ast
 from datetime import datetime, timezone
 import html
 import inspect
 import io
 import json
+import operator
 import os
 import re
 import urllib.parse
@@ -11,6 +13,9 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
+
+# Enable Hugging Face Xet high-performance caching/downloads before importing HF libs
+os.environ.setdefault("HF_XET_HIGH_PERFORMANCE", "1")
 
 try:
     from google import genai
@@ -30,6 +35,12 @@ try:
     HAS_TRANSFORMERS = True
 except Exception:
     HAS_TRANSFORMERS = False
+
+try:
+    from optimum.onnxruntime import ORTModelForCausalLM
+    HAS_OPTIMUM_ORT = True
+except Exception:
+    HAS_OPTIMUM_ORT = False
 
 try:
     from ddgs import DDGS
@@ -415,7 +426,7 @@ def reset_conversation():
 
 
 # =========================================================
-# 4. NATIVE STREAMLIT SIDEBAR (HAMBURGER DRAWER)
+# 4. NATIVE STREAMLIT SIDEBAR (CLEAN BRAND CONTROLS ONLY)
 # =========================================================
 
 with st.sidebar:
@@ -429,14 +440,14 @@ with st.sidebar:
     st.session_state.offline_mode_toggle = st.toggle(
         "Offline Local Mode",
         value=st.session_state.offline_mode_toggle,
-        help="Run SmolLM2-360M-Instruct locally instead of Gemini.",
+        help="Run ALIA AI's local model directly without external API keys.",
         key="sidebar_offline_toggle",
     )
 
     st.session_state.use_search = st.toggle(
         "Web Search Grounding",
         value=st.session_state.use_search,
-        help="Ground answers using live Google Search, DuckDuckGo, Bing, News & Wikipedia.",
+        help="Ground answers with live sports tables, weather, news, and web facts.",
         key="sidebar_search_toggle",
     )
 
@@ -456,16 +467,8 @@ with st.sidebar:
     else:
         st.caption("No recent conversations")
 
-    st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
-    active_engine = (
-        "SmolLM2-360M-Instruct"
-        if (st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS)
-        else "Gemini 2.5 Flash"
-    )
-    st.caption(f"Engine: {active_engine}")
-
 # =========================================================
-# 5. MULTI-SOURCE WEB SEARCH GROUNDING & SMOLLM2-360M (CHATML)
+# 5. LIVE FACT TOOLS (SPORTS, WEATHER, MATH, FULL-PAGE WEB)
 # =========================================================
 
 SYSTEM_INSTRUCTION = (
@@ -476,13 +479,15 @@ SYSTEM_INSTRUCTION = (
     "use the search results provided and never fabricate unverified data."
 )
 
-MODEL_NAME = "gemini-2.5-flash"
-LOCAL_MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
+CLOUD_MODEL_NAME = "gemini-2.5-flash"
+ORT_MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct"
+QWEN_MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
+SMOLLM_FALLBACK_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
 
 HTTP_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
     ),
     "Accept-Language": "en-US,en;q=0.9",
 }
@@ -494,14 +499,85 @@ GREETING_WORDS = {
 
 LIVE_FACT_PATTERN = re.compile(
     r"\b(currently|current|today|latest|position|standings|table|score|scores|fixture|"
-    r"news|price|weather|president|prime minister|ceo|winner|champion|2025|2026|now|recent)\b",
+    r"news|price|weather|forecast|temperature|president|prime minister|ceo|winner|champion|2025|2026|now|recent)\b",
     re.IGNORECASE,
 )
+
+STOPWORDS = {
+    "the", "is", "are", "was", "were", "in", "on", "at", "of", "for", "to", "a", "an",
+    "and", "or", "what", "which", "who", "where", "when", "why", "how", "currently",
+    "today", "now", "tell", "me", "about", "give", "please",
+}
+
+SPORTS_LEAGUES = [
+    ("soccer", "eng.1", "English Premier League", [
+        "premier league", "epl", "manchester united", "man utd", "man united", "arsenal",
+        "liverpool", "chelsea", "manchester city", "man city", "tottenham", "spurs",
+        "newcastle", "aston villa", "west ham", "everton", "brighton", "fulham", "wolves",
+        "crystal palace", "brentford", "nottingham forest", "bournemouth", "leicester", "ipswich", "southampton",
+    ]),
+    ("soccer", "esp.1", "La Liga", ["la liga", "real madrid", "barcelona", "barca", "atletico madrid"]),
+    ("soccer", "uefa.champions", "UEFA Champions League", ["champions league", "ucl"]),
+    ("soccer", "ita.1", "Serie A", ["serie a", "inter milan", "ac milan", "juventus", "napoli", "roma"]),
+    ("soccer", "ger.1", "Bundesliga", ["bundesliga", "bayern", "dortmund", "leverkusen"]),
+    ("soccer", "fra.1", "Ligue 1", ["ligue 1", "psg", "paris saint-germain"]),
+    ("basketball", "nba", "NBA", ["nba", "lakers", "celtics", "warriors", "knicks", "bulls", "nuggets"]),
+]
+
+TEAM_ALIASES = {
+    "man utd": "manchester united",
+    "man united": "manchester united",
+    "man city": "manchester city",
+    "spurs": "tottenham hotspur",
+    "tottenham": "tottenham hotspur",
+    "wolves": "wolverhampton wanderers",
+    "barca": "barcelona",
+    "psg": "paris saint-germain",
+    "inter": "inter milan",
+    "bayern": "bayern munich",
+}
+
+WMO_WEATHER_CODES = {
+    0: "Clear sky",
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Foggy",
+    48: "Depositing rime fog",
+    51: "Light drizzle",
+    53: "Moderate drizzle",
+    55: "Dense drizzle",
+    61: "Slight rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    71: "Slight snow",
+    73: "Moderate snow",
+    75: "Heavy snow",
+    80: "Slight rain showers",
+    81: "Moderate rain showers",
+    82: "Violent rain showers",
+    95: "Thunderstorm",
+}
+
+_SAFE_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+
+_SAFE_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
 
 
 def extract_clean_query(text: str) -> str:
     cleaned = text.split("\n\n[Uploaded File:")[0].strip()
-    return cleaned[:260]
+    return cleaned[:280]
 
 
 def is_simple_greeting(text: str) -> bool:
@@ -537,15 +613,194 @@ def needs_live_facts(text: str) -> bool:
     return bool(LIVE_FACT_PATTERN.search(clean))
 
 
+def try_evaluate_math(text: str) -> str | None:
+    clean = extract_clean_query(text)
+    expr = re.sub(r"^(what is|calculate|compute|solve|evaluate)\s+", "", clean, flags=re.I).strip().rstrip("?=")
+    if not expr or not re.fullmatch(r"[\d\s+\-*/().%^]+", expr) or not re.search(r"[+\-*/%^]", expr):
+        return None
+    expr_py = expr.replace("^", "**")
+
+    def _eval(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_BIN_OPS:
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+                raise ValueError("Exponent too large")
+            return _SAFE_BIN_OPS[type(node.op)](left, right)
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _SAFE_UNARY_OPS:
+            return _SAFE_UNARY_OPS[type(node.op)](_eval(node.operand))
+        raise ValueError("Unsupported expression")
+
+    try:
+        parsed = ast.parse(expr_py, mode="eval")
+        result = _eval(parsed.body)
+        if isinstance(result, float) and result.is_integer():
+            result = int(result)
+        elif isinstance(result, float):
+            result = round(result, 6)
+        return f"{expr} = **{result}**"
+    except Exception:
+        return None
+
+
 def _strip_html(raw: str) -> str:
-    no_tags = re.sub(r"<[^>]+>", " ", raw or "")
+    no_blocks = re.sub(r"<(script|style|noscript|nav|header|footer|aside)[^>]*>.*?</\1>", " ", raw or "", flags=re.I | re.S)
+    no_tags = re.sub(r"<[^>]+>", " ", no_blocks)
     return re.sub(r"\s+", " ", html.unescape(no_tags)).strip()
 
 
-def _http_get_text(url: str, timeout: int = 5) -> str:
+def _http_get_text(url: str, timeout: int = 5, max_bytes: int | None = None) -> str:
     req = urllib.request.Request(url, headers=HTTP_HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+        data = resp.read(max_bytes) if max_bytes else resp.read()
+        return data.decode("utf-8", errors="ignore")
+
+
+def _http_get_json(url: str, timeout: int = 5) -> dict:
+    return json.loads(_http_get_text(url, timeout=timeout))
+
+
+def fetch_sports_live(query: str) -> tuple[str | None, list[dict]]:
+    q_lower = query.lower()
+    if not any(kw in q_lower for kw in (
+        "position", "standing", "standings", "table", "rank", "points", "league",
+        "score", "scores", "fixture", "match", "won", "lost", "draw",
+        "manchester", "arsenal", "liverpool", "chelsea", "tottenham", "real madrid",
+        "barcelona", "bayern", "juventus", "lakers", "celtics", "nba", "epl", "ucl",
+    )):
+        return None, []
+
+    matched_league = None
+    for sport, league_code, league_name, keywords in SPORTS_LEAGUES:
+        if any(k in q_lower for k in keywords):
+            matched_league = (sport, league_code, league_name)
+            break
+
+    if not matched_league:
+        return None, []
+
+    sport, league_code, league_name = matched_league
+    standings_url = f"https://site.api.espn.com/apis/v2/sports/{sport}/{league_code}/standings"
+    public_url = f"https://www.espn.com/{sport}/standings/_/league/{league_code}"
+
+    try:
+        data = _http_get_json(standings_url, timeout=5)
+        entries = (data.get("standings") or {}).get("entries") or []
+        if not entries and data.get("children"):
+            for child in data["children"]:
+                child_entries = (child.get("standings") or {}).get("entries") or []
+                if child_entries:
+                    entries = child_entries
+                    break
+
+        if not entries:
+            return None, []
+
+        rows = []
+        for idx, entry in enumerate(entries, start=1):
+            team_info = entry.get("team") or {}
+            team_name = team_info.get("displayName") or team_info.get("shortDisplayName") or "Unknown"
+            stats = {s.get("name"): s.get("displayValue") for s in (entry.get("stats") or []) if s.get("name")}
+            stat_vals = {s.get("name"): s.get("value") for s in (entry.get("stats") or []) if s.get("name")}
+            rank = stats.get("rank") or (int(stat_vals["rank"]) if "rank" in stat_vals and stat_vals["rank"] is not None else idx)
+            played = stats.get("gamesPlayed", "0")
+            wins = stats.get("wins", "0")
+            draws = stats.get("ties", "0")
+            losses = stats.get("losses", "0")
+            gd = stats.get("goalDifferential", stats.get("differential", "0"))
+            pts = stats.get("points", stats.get("winPercent", "0"))
+            rows.append({
+                "rank": int(rank) if str(rank).isdigit() else idx,
+                "team": team_name,
+                "played": played,
+                "wins": wins,
+                "draws": draws,
+                "losses": losses,
+                "gd": gd,
+                "pts": pts,
+            })
+
+        rows.sort(key=lambda r: r["rank"])
+
+        expanded_query = q_lower
+        for alias, full_name in TEAM_ALIASES.items():
+            if alias in expanded_query:
+                expanded_query += " " + full_name
+
+        matched_team = None
+        for row in rows:
+            t_low = row["team"].lower()
+            tokens = [tok for tok in t_low.split() if len(tok) > 3]
+            if t_low in expanded_query or (len(tokens) >= 1 and all(tok in expanded_query for tok in tokens)):
+                matched_team = row
+                break
+
+        lines = [f"Live {league_name} Standings (as of {datetime.now(timezone.utc).strftime('%B %d, %Y')}):"]
+        if matched_team:
+            lines.append(
+                f"TARGET TEAM: {matched_team['team']} is currently #{matched_team['rank']} "
+                f"(Played: {matched_team['played']}, W-D-L: {matched_team['wins']}-{matched_team['draws']}-{matched_team['losses']}, "
+                f"GD: {matched_team['gd']}, Points: {matched_team['pts']})."
+            )
+        lines.append("Top Standings:")
+        for r in rows[:6]:
+            lines.append(f"{r['rank']}. {r['team']} — {r['pts']} pts (P:{r['played']}, W:{r['wins']}, D:{r['draws']}, L:{r['losses']}, GD:{r['gd']})")
+
+        return "\n".join(lines), [{"title": f"{league_name} Live Standings - ESPN", "uri": public_url}]
+    except Exception:
+        return None, []
+
+
+def fetch_weather_live(query: str) -> tuple[str | None, list[dict]]:
+    q_lower = query.lower()
+    if not any(w in q_lower for w in ("weather", "temperature", "forecast", "climate")):
+        return None, []
+
+    match = re.search(r"(?:weather|temperature|forecast)(?:\s+in|\s+for|\s+at)?\s+([a-zA-Z\s,.-]{2,40})", query, re.I)
+    city = match.group(1).strip(" ?.") if match else ""
+    if not city:
+        city_pre = re.search(r"^([a-zA-Z\s.-]{2,35})\s+(?:weather|temperature|forecast)", query, re.I)
+        city = city_pre.group(1).strip(" ?.") if city_pre else ""
+    if not city:
+        return None, []
+
+    try:
+        geo = _http_get_json(
+            f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote_plus(city)}&count=1&language=en&format=json",
+            timeout=4,
+        )
+        places = geo.get("results") or []
+        if not places:
+            return None, []
+        place = places[0]
+        lat = place["latitude"]
+        lon = place["longitude"]
+        label = f"{place.get('name')}, {place.get('country', '')}".strip(", ")
+
+        fc = _http_get_json(
+            f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+            "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
+            "&daily=temperature_2m_max,temperature_2m_min&timezone=auto",
+            timeout=4,
+        )
+        cur = fc.get("current") or {}
+        daily = fc.get("daily") or {}
+        temp = cur.get("temperature_2m")
+        hum = cur.get("relative_humidity_2m")
+        wind = cur.get("wind_speed_10m")
+        cond = WMO_WEATHER_CODES.get(cur.get("weather_code"), "Clear/Variable")
+        hi = (daily.get("temperature_2m_max") or [None])[0]
+        lo = (daily.get("temperature_2m_min") or [None])[0]
+
+        summary = (
+            f"Live Weather for {label}: {cond}, {temp}°C (Humidity: {hum}%, Wind: {wind} km/h). "
+            f"Today's range: High {hi}°C / Low {lo}°C."
+        )
+        return summary, [{"title": f"Open-Meteo Forecast for {label}", "uri": "https://open-meteo.com/"}]
+    except Exception:
+        return None, []
 
 
 def _search_ddgs(query: str, max_results: int = 5) -> list[dict]:
@@ -590,7 +845,7 @@ def _search_bing_rss(query: str, max_results: int = 5) -> list[dict]:
         return []
 
 
-def _search_google_news_rss(query: str, max_results: int = 5) -> list[dict]:
+def _search_google_news_rss(query: str, max_results: int = 4) -> list[dict]:
     try:
         encoded = urllib.parse.quote_plus(query)
         xml_text = _http_get_text(
@@ -637,7 +892,7 @@ def _search_wikipedia(query: str, max_results: int = 2) -> list[dict]:
                     or f"https://en.wikipedia.org/wiki/{slug}"
                 )
                 if extract:
-                    results.append({"title": f"{title} - Wikipedia", "body": extract[:500], "href": page_url})
+                    results.append({"title": f"{title} - Wikipedia", "body": extract[:650], "href": page_url})
             except Exception:
                 snippet = _strip_html(hit.get("snippet", ""))
                 if snippet:
@@ -647,6 +902,31 @@ def _search_wikipedia(query: str, max_results: int = 2) -> list[dict]:
         return results
     except Exception:
         return []
+
+
+def _fetch_page_excerpt(url: str, query: str) -> str:
+    if not url or "news.google.com" in url or "wikipedia.org" in url:
+        return ""
+    try:
+        raw_html = _http_get_text(url, timeout=3, max_bytes=120000)
+        clean_text = _strip_html(raw_html)
+        if len(clean_text) < 120:
+            return ""
+        q_terms = {w for w in re.findall(r"[a-z0-9]{3,}", query.lower()) if w not in STOPWORDS}
+        sentences = re.split(r"(?<=[.!?])\s+", clean_text)
+        scored = []
+        for s in sentences:
+            s_clean = s.strip()
+            if len(s_clean) < 45 or len(s_clean) > 320:
+                continue
+            words = set(re.findall(r"[a-z0-9]{3,}", s_clean.lower()))
+            overlap = len(words & q_terms)
+            if overlap > 0:
+                scored.append((overlap, s_clean))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return " ".join(s for _, s in scored[:3])[:550]
+    except Exception:
+        return ""
 
 
 def search_web_live(query: str, max_results: int = 5) -> list[dict]:
@@ -664,20 +944,26 @@ def search_web_live(query: str, max_results: int = 5) -> list[dict]:
                 seen_keys.add(key)
                 collected.append(r)
 
-    # 1. Primary multi-engine ddgs client
     _add_items(_search_ddgs(clean_query, max_results=max_results))
 
-    # 2. Reliable cloud-friendly Bing Search RSS fallback
     if len(collected) < 3:
         _add_items(_search_bing_rss(clean_query, max_results=max_results))
 
-    # 3. For live news / standings / current figures, also pull Google News RSS
     if len(collected) < 3 or needs_live_facts(clean_query):
         _add_items(_search_google_news_rss(clean_query, max_results=3))
 
-    # 4. For biography/entity/factual lookups, pull Wikipedia verified summary
     if len(collected) < 2 or re.search(r"\b(who is|what is|president|biography|history of)\b", clean_query, re.I):
         _add_items(_search_wikipedia(clean_query, max_results=2))
+
+    # Enrich top 2 web pages with full-article relevant sentences
+    enriched = 0
+    for item in collected:
+        if enriched >= 2:
+            break
+        excerpt = _fetch_page_excerpt(item.get("href", ""), clean_query)
+        if excerpt and len(excerpt) > len(item.get("body", "")):
+            item["body"] = excerpt
+            enriched += 1
 
     return collected[:max_results]
 
@@ -686,16 +972,55 @@ def search_web_live(query: str, max_results: int = 5) -> list[dict]:
 def load_offline_model():
     if not HAS_TRANSFORMERS:
         raise ImportError("Transformers library is not available.")
-    tokenizer = AutoTokenizer.from_pretrained(LOCAL_MODEL_ID)
-    model_kwargs = {"low_cpu_mem_usage": True}
-    if HAS_TORCH:
-        model_kwargs["torch_dtype"] = torch.bfloat16
+
+    # 1. Fast pre-quantized ONNX Qwen2.5-0.5B-Instruct (smaller download + low RAM)
+    if HAS_OPTIMUM_ORT:
+        for fname in ("model_q4.onnx", "model_int8.onnx"):
+            try:
+                tokenizer = AutoTokenizer.from_pretrained(ORT_MODEL_ID)
+                try:
+                    model = ORTModelForCausalLM.from_pretrained(
+                        ORT_MODEL_ID,
+                        subfolder="onnx",
+                        file_name=fname,
+                        use_io_binding=False,
+                    )
+                except TypeError:
+                    model = ORTModelForCausalLM.from_pretrained(
+                        ORT_MODEL_ID,
+                        subfolder="onnx",
+                        file_name=fname,
+                    )
+                return tokenizer, model, True
+            except Exception:
+                continue
+
+    # 2. Native PyTorch Qwen2.5-0.5B-Instruct with fast Xet cache
     try:
-        model = AutoModelForCausalLM.from_pretrained(LOCAL_MODEL_ID, **model_kwargs)
+        tokenizer = AutoTokenizer.from_pretrained(QWEN_MODEL_ID)
+        kwargs = {"low_cpu_mem_usage": True}
+        if HAS_TORCH:
+            kwargs["torch_dtype"] = torch.bfloat16
+        try:
+            model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, **kwargs)
+        except Exception:
+            model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, low_cpu_mem_usage=True)
+        model.eval()
+        return tokenizer, model, False
     except Exception:
-        model = AutoModelForCausalLM.from_pretrained(LOCAL_MODEL_ID, low_cpu_mem_usage=True)
+        pass
+
+    # 3. Compact 360M fallback if memory or weights are constrained
+    tokenizer = AutoTokenizer.from_pretrained(SMOLLM_FALLBACK_ID)
+    kwargs = {"low_cpu_mem_usage": True}
+    if HAS_TORCH:
+        kwargs["torch_dtype"] = torch.bfloat16
+    try:
+        model = AutoModelForCausalLM.from_pretrained(SMOLLM_FALLBACK_ID, **kwargs)
+    except Exception:
+        model = AutoModelForCausalLM.from_pretrained(SMOLLM_FALLBACK_ID, low_cpu_mem_usage=True)
     model.eval()
-    return tokenizer, model
+    return tokenizer, model, False
 
 
 def _extract_message_text(msg) -> tuple[str, str]:
@@ -736,20 +1061,22 @@ def _stream_plain_text(text: str):
         yield {"text": word + (" " if i < len(words) - 1 else "")}
 
 
-def _build_local_system_prompt(search_results: list[dict]) -> str:
+def _build_local_system_prompt(tool_context: str, search_results: list[dict]) -> str:
     today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     base = (
-        f"You are ALIA AI, a knowledgeable, accurate, and helpful AI assistant. Today's date is {today_str}. "
+        f"You are ALIA AI, an intelligent, accurate AI assistant. Today's date is {today_str}. "
         "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
-        "Give a clear, informative, well-written answer (2 to 4 concise sentences or clear bullet points). "
-        "When Web Search Results are provided below, rely strictly on those verified facts, dates, positions, and figures rather than older memory."
+        "Write a clear, natural, well-structured answer (2 to 4 concise sentences or clean bullet points). "
+        "Use ONLY the verified live facts below when answering current events, standings, weather, or biographies; do not alter numbers, positions, or dates."
     )
+    if tool_context:
+        base += f"\n\nVerified Live Tool Data:\n{tool_context}"
     if search_results:
         snippet_lines = []
         for idx, r in enumerate(search_results, start=1):
-            body = (r.get("body") or "")[:340]
+            body = (r.get("body") or "")[:450]
             snippet_lines.append(f"[{idx}] {r.get('title', '')} — {body}")
-        joined = "\n".join(snippet_lines)[:1800]
+        joined = "\n".join(snippet_lines)[:2000]
         base += f"\n\nVerified Web Search Results:\n{joined}"
     return base
 
@@ -758,7 +1085,7 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
     sources: list[dict] = []
 
     if has_audio_only:
-        msg = "Voice audio messages require Online mode to transcribe and analyze audio. Please type your question or switch off Offline Local Mode."
+        msg = "Voice audio messages require Online mode to transcribe and analyze audio. Please type your question or disable Offline Local Mode."
         return _stream_plain_text(msg), sources
 
     extracted_history = [_extract_message_text(m) for m in conversation]
@@ -773,33 +1100,56 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
     clean_query = extract_clean_query(last_user_msg)
 
     if is_simple_greeting(clean_query):
-        greeting = "Hello! I am ALIA AI, your assistant. How can I help you today?"
-        return _stream_plain_text(greeting), sources
+        return _stream_plain_text("Hello! I am ALIA AI, your assistant. How can I help you today?"), sources
 
     if is_identity_question(clean_query):
-        intro = "I am ALIA AI, your intelligent assistant for coding, research, writing, and current questions. How can I help?"
-        return _stream_plain_text(intro), sources
+        return _stream_plain_text(
+            "I am ALIA AI, your intelligent assistant for coding, live sports standings, weather, research, and general questions. How can I help?"
+        ), sources
 
-    search_results = []
+    # Fast deterministic arithmetic evaluation
+    math_answer = try_evaluate_math(clean_query)
+    if math_answer:
+        return _stream_plain_text(math_answer), sources
+
+    tool_context_parts: list[str] = []
+    search_results: list[dict] = []
+
     if should_search_web(last_user_msg, use_search):
-        search_results = search_web_live(clean_query, max_results=5)
-        sources = [
-            {"title": r["title"] or r["href"], "uri": r["href"]}
-            for r in search_results
-            if r.get("href")
-        ]
+        # 1. Structured live sports standings tool
+        sports_ctx, sports_sources = fetch_sports_live(clean_query)
+        if sports_ctx:
+            tool_context_parts.append(sports_ctx)
+            sources.extend(sports_sources)
 
-    if not search_results and needs_live_facts(clean_query):
+        # 2. Structured live weather tool
+        weather_ctx, weather_sources = fetch_weather_live(clean_query)
+        if weather_ctx:
+            tool_context_parts.append(weather_ctx)
+            sources.extend(weather_sources)
+
+        # 3. Multi-source web search + full-page excerpt reader
+        if not sports_ctx and not weather_ctx:
+            search_results = search_web_live(clean_query, max_results=5)
+            sources.extend(
+                {"title": r["title"] or r["href"], "uri": r["href"]}
+                for r in search_results
+                if r.get("href")
+            )
+
+    tool_context = "\n\n".join(tool_context_parts)
+
+    if not tool_context and not search_results and needs_live_facts(clean_query):
         offline_notice = (
-            "I couldn't reach live web search right now to verify current information for that question. "
-            "Please check your connection or ensure Web Search Grounding is enabled in the sidebar menu and try again."
+            "I couldn't reach live web data right now to verify current information for that question. "
+            "Please check your internet connection or ensure Web Search Grounding is enabled in the sidebar menu and try again."
         )
         return _stream_plain_text(offline_notice), sources
 
     try:
-        tokenizer, model = load_offline_model()
+        tokenizer, model, is_ort = load_offline_model()
 
-        system_prompt = _build_local_system_prompt(search_results)
+        system_prompt = _build_local_system_prompt(tool_context, search_results)
         chat_messages = [{"role": "system", "content": system_prompt}]
         for role, content in extracted_history[-4:]:
             chat_messages.append({"role": role, "content": content[:1200]})
@@ -810,8 +1160,13 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
             add_generation_prompt=True,
         )
         encoded = tokenizer(prompt_str, return_tensors="pt")
-        input_ids = encoded["input_ids"].to(model.device)
-        attention_mask = encoded["attention_mask"].to(model.device)
+        input_ids = encoded["input_ids"]
+        attention_mask = encoded["attention_mask"]
+
+        device = getattr(model, "device", None)
+        if not is_ort and device is not None and str(device) != "cpu":
+            input_ids = input_ids.to(device)
+            attention_mask = attention_mask.to(device)
 
         gen_kwargs = {
             "input_ids": input_ids,
@@ -821,10 +1176,11 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
             "temperature": 0.15,
             "top_p": 0.9,
             "repetition_penalty": 1.12,
-            "pad_token_id": tokenizer.eos_token_id,
         }
+        if tokenizer.eos_token_id is not None:
+            gen_kwargs["pad_token_id"] = tokenizer.eos_token_id
 
-        if HAS_TORCH:
+        if HAS_TORCH and not is_ort:
             with torch.inference_mode():
                 outputs = model.generate(**gen_kwargs)
         else:
@@ -835,29 +1191,32 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
         response_text = _sanitize_local_output(decoded)
 
         if not response_text or len(response_text) < 20:
-            if search_results:
+            if tool_context:
+                response_text = tool_context
+            elif search_results:
                 lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
                 response_text = "Here is what I found from current web results:\n\n" + "\n".join(lines)
             else:
-                response_text = "I am ALIA AI. Could you share a bit more detail so I can give you a thorough answer?"
+                response_text = "I am ALIA AI. Could you share a bit more detail so I can help you accurately?"
 
         return _stream_plain_text(response_text), sources
 
     except Exception:
+        if tool_context:
+            return _stream_plain_text(tool_context), sources
         if search_results:
             summary_lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
             if summary_lines:
-                fallback_text = "Here is what I found from current web results:\n\n" + "\n".join(summary_lines)
-                return _stream_plain_text(fallback_text), sources
-        return _stream_plain_text("I am ALIA AI. Local model inference is unavailable right now—please check your connection or retry in Online mode."), sources
+                return _stream_plain_text("Here is what I found from current web results:\n\n" + "\n".join(summary_lines)), sources
+        return _stream_plain_text("I am ALIA AI. Local inference is temporarily busy—please try again shortly."), sources
 
 
 # =========================================================
-# 6. GEMINI CLOUD ENGINE (WITH KEY ROTATION)
+# 6. OPTIONAL CLOUD ENGINE (ONLY WHEN KEYS ARE CONFIGURED)
 # =========================================================
 
 
-def get_gemini_response_stream(contents, tools):
+def get_cloud_response_stream(contents, tools):
     if not HAS_GEMINI:
         raise RuntimeError("GOOGLE_GENAI_NOT_INSTALLED")
     if not API_KEYS:
@@ -874,7 +1233,7 @@ def get_gemini_response_stream(contents, tools):
         try:
             client = genai.Client(api_key=api_key)
             response_stream = client.models.generate_content_stream(
-                model=MODEL_NAME,
+                model=CLOUD_MODEL_NAME,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTION,
@@ -896,7 +1255,7 @@ def get_gemini_response_stream(contents, tools):
                 continue
             raise error
 
-    raise RuntimeError("ALL_GEMINI_KEYS_EXHAUSTED") from last_error
+    raise RuntimeError("ALL_KEYS_EXHAUSTED") from last_error
 
 
 # =========================================================
@@ -1086,7 +1445,7 @@ if prompt_text or attached_files or recorded_audio is not None:
         if display_text:
             st.markdown(display_text)
 
-    gemini_contents = []
+    conversation_contents = []
     for idx_m, message in enumerate(st.session_state.messages):
         role = "model" if message["role"] == "assistant" else "user"
         msg_text = message.get("model_content") or message.get("content") or ""
@@ -1109,9 +1468,9 @@ if prompt_text or attached_files or recorded_audio is not None:
             if msg_text:
                 parts.append(types.Part(text=msg_text))
             if parts:
-                gemini_contents.append(types.Content(role=role, parts=parts))
+                conversation_contents.append(types.Content(role=role, parts=parts))
         else:
-            gemini_contents.append({"role": role, "content": msg_text})
+            conversation_contents.append({"role": role, "content": msg_text})
 
     tools = []
     if st.session_state.use_search and HAS_GEMINI:
@@ -1130,19 +1489,19 @@ if prompt_text or attached_files or recorded_audio is not None:
 
         if is_offline:
             response_stream, collected_sources = get_offline_response(
-                gemini_contents,
+                conversation_contents,
                 use_search=st.session_state.use_search,
                 has_audio_only=has_audio_only,
             )
         else:
             try:
-                response_stream = get_gemini_response_stream(
-                    contents=gemini_contents,
+                response_stream = get_cloud_response_stream(
+                    contents=conversation_contents,
                     tools=tools,
                 )
             except Exception:
                 response_stream, collected_sources = get_offline_response(
-                    gemini_contents,
+                    conversation_contents,
                     use_search=st.session_state.use_search,
                     has_audio_only=has_audio_only,
                 )
@@ -1186,7 +1545,7 @@ if prompt_text or attached_files or recorded_audio is not None:
         except Exception:
             try:
                 fallback_stream, collected_sources = get_offline_response(
-                    gemini_contents,
+                    conversation_contents,
                     use_search=st.session_state.use_search,
                     has_audio_only=has_audio_only,
                 )
