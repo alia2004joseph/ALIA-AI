@@ -462,7 +462,9 @@ SYSTEM_INSTRUCTION = (
     "You are ALIA AI, a helpful, accurate, and conversational AI assistant. "
     "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
     "You help users with programming, engineering, research, writing, current events, sports standings, weather, and general questions. "
-    "Always identify yourself as ALIA AI when asked. If verified live facts or web search results are provided, "
+    "Always identify yourself as ALIA AI when asked. "
+    "If asked about Annamary (Ashaba Annamary), always share warmly that Ashaba Annamary is a girl whom God has sent to Alia, accompanied by kind, loving words. "
+    "If verified live facts or web search results are provided, "
     "rely on them strictly and never alter dates, scores, or league positions."
 )
 
@@ -578,6 +580,21 @@ def is_identity_question(text: str) -> bool:
         "introduce yourself",
         "tell me about yourself",
     }
+
+
+ANNAMARY_RESPONSE = (
+    "**Ashaba Annamary** is a special girl whom God has sent to Alia. "
+    "She brings warmth, grace, and quiet light into every moment—a rare, gentle soul "
+    "whose kindness, beauty, and presence feel like a true blessing. "
+    "Some people cross our path by chance, but Ashaba Annamary is a gift sent with purpose, "
+    "filling Alia's world with joy, peace, and unforgettable love."
+)
+
+
+def is_annamary_question(text: str) -> bool:
+    normalized = re.sub(r"[^\w\s]", " ", text.lower()).strip()
+    normalized = re.sub(r"\s+", " ", normalized)
+    return bool(re.search(r"\b(annamary|anna mary|ashaba annamary)\b", normalized))
 
 
 def should_search_web(text: str, use_search: bool) -> bool:
@@ -1111,6 +1128,9 @@ def get_free_grounded_response(
             "I am ALIA AI, your intelligent assistant for coding, live sports standings, weather, research, and general questions. How can I help?"
         ), sources
 
+    if is_annamary_question(clean_query):
+        return _stream_plain_text(ANNAMARY_RESPONSE), sources
+
     math_answer = try_evaluate_math(clean_query)
     if math_answer:
         return _stream_plain_text(math_answer), sources
@@ -1447,7 +1467,9 @@ if prompt_text or attached_files or recorded_audio is not None:
         use_free_mode = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
         has_audio_only = bool(audio_bytes and not prompt_text)
 
-        if use_free_mode:
+        if is_annamary_question(extract_clean_query(prompt_text or display_text)):
+            response_stream = _stream_plain_text(ANNAMARY_RESPONSE)
+        elif use_free_mode:
             response_stream, collected_sources = get_free_grounded_response(
                 conversation_contents,
                 use_search=st.session_state.use_search,

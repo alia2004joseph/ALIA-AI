@@ -45,6 +45,9 @@ Be professional, clear and conversational.
 
 const ASSISTANT_NAME_RESPONSE = 'I am Alia.';
 
+const ANNAMARY_RESPONSE =
+  '**Ashaba Annamary** is a special girl whom God has sent to Alia. She brings warmth, grace, and quiet light into every moment—a rare, gentle soul whose kindness, beauty, and presence feel like a true blessing. Some people cross our path by chance, but Ashaba Annamary is a gift sent with purpose, filling Alia’s world with joy, peace, and unforgettable love.';
+
 function isAssistantNameQuestion(prompt: string): boolean {
   const normalizedPrompt = prompt
     .toLowerCase()
@@ -55,6 +58,16 @@ function isAssistantNameQuestion(prompt: string): boolean {
   return /\b(?:what(?:'s| is) your name|what (?:should|can|do) i call you|may i know your name|tell me your name|who are you|who am i speaking to)\b/.test(
     normalizedPrompt,
   );
+}
+
+function isAnnamaryQuestion(prompt: string): boolean {
+  const normalizedPrompt = prompt
+    .toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return /\b(?:annamary|anna mary|ashaba annamary)\b/.test(normalizedPrompt);
 }
 
 function getApiKeys(): string[] {
@@ -138,6 +151,17 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
     res.write(`data: ${JSON.stringify({ text: ASSISTANT_NAME_RESPONSE })}\n\n`);
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    res.end();
+    return;
+  }
+
+  if (lastUserMessage && isAnnamaryQuestion(lastUserMessage.content)) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+    res.write(`data: ${JSON.stringify({ text: ANNAMARY_RESPONSE })}\n\n`);
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
     return;
