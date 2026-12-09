@@ -9,6 +9,8 @@ import operator
 import os
 import random
 import re
+import shutil
+import subprocess
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -44,6 +46,12 @@ try:
     HAS_PYPDF = True
 except Exception:
     HAS_PYPDF = False
+
+try:
+    import speech_recognition as sr
+    HAS_SPEECH_RECOGNITION = True
+except Exception:
+    HAS_SPEECH_RECOGNITION = False
 
 # =========================================================
 # 1. PAGE CONFIGURATION
@@ -1208,12 +1216,58 @@ def _call_free_pollinations(messages: list[dict], images: list | None = None) ->
         )
         if resp.status_code == 200:
             text = (resp.text or "").strip()
-            if text and not text.lstrip().startswith("<!DOCTYPE"):
+            lowered = text.lower()
+            if (
+                text
+                and not text.lstrip().startswith("<!DOCTYPE")
+                and "enter.pollinations.ai" not in lowered
+                and "reached its budget" not in lowered
+                and "free limit reached" not in lowered
+            ):
                 return text
     except Exception:
         pass
 
     return None
+
+
+def _normalize_audio_to_wav(audio_bytes: bytes) -> bytes:
+    if not audio_bytes:
+        return b""
+    if audio_bytes.startswith(b"RIFF") and b"WAVE" in audio_bytes[:16]:
+        return audio_bytes
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if ffmpeg_bin:
+        try:
+            proc = subprocess.run(
+                [ffmpeg_bin, "-y", "-i", "pipe:0", "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
+                input=audio_bytes,
+                capture_output=True,
+                timeout=15,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.startswith(b"RIFF"):
+                return proc.stdout
+        except Exception:
+            pass
+    return audio_bytes
+
+
+def transcribe_audio_bytes(audio_bytes: bytes) -> str | None:
+    if not audio_bytes or not HAS_SPEECH_RECOGNITION:
+        return None
+    wav_bytes = _normalize_audio_to_wav(audio_bytes)
+    if not wav_bytes:
+        return None
+    try:
+        recognizer = sr.Recognizer()
+        with sr.AudioFile(io.BytesIO(wav_bytes)) as source:
+            audio_data = recognizer.record(source)
+        transcript = recognizer.recognize_google(audio_data)
+        transcript = (transcript or "").strip()
+        return transcript or None
+    except Exception:
+        return None
 
 
 def get_free_grounded_response(
@@ -1226,7 +1280,10 @@ def get_free_grounded_response(
     sources: list[dict] = []
 
     if has_audio_only:
-        msg = "Voice audio messages require a connected voice transcription key. Please type your question or attach a file."
+        msg = (
+            "I received your voice recording, but couldn't make out clear speech in it. "
+            "Please try speaking clearly close to the microphone or typing your question."
+        )
         return _stream_plain_text(msg), sources
 
     extracted_history = [_extract_message_text(m) for m in conversation]
@@ -1613,18 +1670,29 @@ if prompt_text or attached_files or recorded_audio is not None:
 
     audio_bytes = None
     audio_mime = "audio/wav"
+    voice_transcript = None
     if recorded_audio is not None:
         audio_bytes = recorded_audio.getvalue()
         audio_mime = getattr(recorded_audio, "type", None) or "audio/wav"
+        voice_transcript = transcribe_audio_bytes(audio_bytes)
 
     display_text = prompt_text
     if not display_text:
         if recorded_audio is not None and not file_names:
-            display_text = "Voice message"
+            display_text = f'Voice: "{voice_transcript}"' if voice_transcript else "Voice message"
         elif file_names:
             display_text = f"Attached: {', '.join(file_names)}"
 
-    model_prompt = (prompt_text or display_text) + doc_context
+    if voice_transcript:
+        if prompt_text:
+            model_prompt = f"{prompt_text}\n[Voice message transcript: {voice_transcript}]{doc_context}"
+            clean_user_turn = extract_clean_query(f"{prompt_text} {voice_transcript}")
+        else:
+            model_prompt = voice_transcript + doc_context
+            clean_user_turn = extract_clean_query(voice_transcript)
+    else:
+        model_prompt = (prompt_text or display_text) + doc_context
+        clean_user_turn = extract_clean_query(prompt_text or display_text)
 
     user_message = {
         "role": "user",
@@ -1660,7 +1728,7 @@ if prompt_text or attached_files or recorded_audio is not None:
                     buf = io.BytesIO()
                     img.save(buf, format="PNG")
                     parts.append(types.Part.from_bytes(data=buf.getvalue(), mime_type="image/png"))
-                if message.get("audio_bytes"):
+                if message.get("audio_bytes") and not voice_transcript:
                     parts.append(
                         types.Part.from_bytes(
                             data=message["audio_bytes"],
@@ -1687,12 +1755,11 @@ if prompt_text or attached_files or recorded_audio is not None:
         seen_uris: set[str] = set()
 
         use_free_mode = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
-        has_audio_only = bool(audio_bytes and not prompt_text)
+        has_audio_only = bool(audio_bytes and not prompt_text and not voice_transcript)
         extracted_history = [
             ("assistant" if m["role"] == "assistant" else "user", m.get("model_content") or m.get("content") or "")
             for m in st.session_state.messages
         ]
-        clean_user_turn = extract_clean_query(prompt_text or display_text)
         annamary_active = is_annamary_context(clean_user_turn, extracted_history)
         effective_use_search = False if annamary_active else st.session_state.use_search
         effective_tools = [] if annamary_active else tools

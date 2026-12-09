@@ -4,3 +4,4 @@ Pillow
 ddgs
 pypdf
 requests
+SpeechRecognition>=3.10.0
