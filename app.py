@@ -1,4 +1,5 @@
 import ast
+import base64
 from datetime import datetime, timezone
 import html
 import inspect
@@ -6,6 +7,7 @@ import io
 import json
 import operator
 import os
+import random
 import re
 import urllib.parse
 import urllib.request
@@ -14,8 +16,11 @@ from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
-# Enable Hugging Face Xet high-performance caching/downloads before importing HF libs
-os.environ.setdefault("HF_XET_HIGH_PERFORMANCE", "1")
+try:
+    import requests
+    HAS_REQUESTS = True
+except Exception:
+    HAS_REQUESTS = False
 
 try:
     from google import genai
@@ -23,24 +28,6 @@ try:
     HAS_GEMINI = True
 except Exception:
     HAS_GEMINI = False
-
-try:
-    import torch
-    HAS_TORCH = True
-except Exception:
-    HAS_TORCH = False
-
-try:
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    HAS_TRANSFORMERS = True
-except Exception:
-    HAS_TRANSFORMERS = False
-
-try:
-    from optimum.onnxruntime import ORTModelForCausalLM
-    HAS_OPTIMUM_ORT = True
-except Exception:
-    HAS_OPTIMUM_ORT = False
 
 try:
     from ddgs import DDGS
@@ -382,7 +369,7 @@ button[data-testid="stExpandSidebarButton"]:hover,
 )
 
 # =========================================================
-# 3. API KEY DETECTION & SESSION STATE
+# 3. OPTIONAL SECRET KEY DETECTION & SESSION STATE
 # =========================================================
 
 
@@ -438,9 +425,9 @@ with st.sidebar:
     st.divider()
 
     st.session_state.offline_mode_toggle = st.toggle(
-        "Offline Local Mode",
+        "Direct Fact Mode",
         value=st.session_state.offline_mode_toggle,
-        help="Run ALIA AI's local model directly without external API keys.",
+        help="Answer directly from live sports, weather, math, and web summaries without external AI servers.",
         key="sidebar_offline_toggle",
     )
 
@@ -468,21 +455,18 @@ with st.sidebar:
         st.caption("No recent conversations")
 
 # =========================================================
-# 5. LIVE FACT TOOLS (SPORTS, WEATHER, MATH, FULL-PAGE WEB)
+# 5. LIVE FACT TOOLS (SPORTS, WEATHER, MATH, WEB, POLLINATIONS)
 # =========================================================
 
 SYSTEM_INSTRUCTION = (
     "You are ALIA AI, a helpful, accurate, and conversational AI assistant. "
-    "Your name is ALIA AI. You help users with programming, engineering, research, writing, "
-    "explanations, problem solving, and general questions. "
-    "Always identify yourself as ALIA AI when asked. If a question requires current facts, "
-    "use the search results provided and never fabricate unverified data."
+    "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
+    "You help users with programming, engineering, research, writing, current events, sports standings, weather, and general questions. "
+    "Always identify yourself as ALIA AI when asked. If verified live facts or web search results are provided, "
+    "rely on them strictly and never alter dates, scores, or league positions."
 )
 
 CLOUD_MODEL_NAME = "gemini-2.5-flash"
-ORT_MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct"
-QWEN_MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
-SMOLLM_FALLBACK_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
 
 HTTP_HEADERS = {
     "User-Agent": (
@@ -652,6 +636,19 @@ def _strip_html(raw: str) -> str:
 
 
 def _http_get_text(url: str, timeout: int = 5, max_bytes: int | None = None) -> str:
+    if HAS_REQUESTS:
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=timeout, stream=bool(max_bytes))
+        resp.raise_for_status()
+        if max_bytes:
+            chunks = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=16384):
+                chunks.append(chunk)
+                total += len(chunk)
+                if total >= max_bytes:
+                    break
+            return b"".join(chunks).decode("utf-8", errors="ignore")
+        return resp.text
     req = urllib.request.Request(url, headers=HTTP_HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read(max_bytes) if max_bytes else resp.read()
@@ -740,11 +737,11 @@ def fetch_sports_live(query: str) -> tuple[str | None, list[dict]]:
         lines = [f"Live {league_name} Standings (as of {datetime.now(timezone.utc).strftime('%B %d, %Y')}):"]
         if matched_team:
             lines.append(
-                f"TARGET TEAM: {matched_team['team']} is currently #{matched_team['rank']} "
-                f"(Played: {matched_team['played']}, W-D-L: {matched_team['wins']}-{matched_team['draws']}-{matched_team['losses']}, "
-                f"GD: {matched_team['gd']}, Points: {matched_team['pts']})."
+                f"**{matched_team['team']}** is currently in **position #{matched_team['rank']}** "
+                f"with **{matched_team['pts']} points** (Played: {matched_team['played']}, "
+                f"W-D-L: {matched_team['wins']}-{matched_team['draws']}-{matched_team['losses']}, GD: {matched_team['gd']})."
             )
-        lines.append("Top Standings:")
+        lines.append("\nTop Standings:")
         for r in rows[:6]:
             lines.append(f"{r['rank']}. {r['team']} — {r['pts']} pts (P:{r['played']}, W:{r['wins']}, D:{r['draws']}, L:{r['losses']}, GD:{r['gd']})")
 
@@ -795,7 +792,7 @@ def fetch_weather_live(query: str) -> tuple[str | None, list[dict]]:
         lo = (daily.get("temperature_2m_min") or [None])[0]
 
         summary = (
-            f"Live Weather for {label}: {cond}, {temp}°C (Humidity: {hum}%, Wind: {wind} km/h). "
+            f"Live Weather for **{label}**: {cond}, **{temp}°C** (Humidity: {hum}%, Wind: {wind} km/h). "
             f"Today's range: High {hi}°C / Low {lo}°C."
         )
         return summary, [{"title": f"Open-Meteo Forecast for {label}", "uri": "https://open-meteo.com/"}]
@@ -955,7 +952,6 @@ def search_web_live(query: str, max_results: int = 5) -> list[dict]:
     if len(collected) < 2 or re.search(r"\b(who is|what is|president|biography|history of)\b", clean_query, re.I):
         _add_items(_search_wikipedia(clean_query, max_results=2))
 
-    # Enrich top 2 web pages with full-article relevant sentences
     enriched = 0
     for item in collected:
         if enriched >= 2:
@@ -966,61 +962,6 @@ def search_web_live(query: str, max_results: int = 5) -> list[dict]:
             enriched += 1
 
     return collected[:max_results]
-
-
-@st.cache_resource(show_spinner=False)
-def load_offline_model():
-    if not HAS_TRANSFORMERS:
-        raise ImportError("Transformers library is not available.")
-
-    # 1. Fast pre-quantized ONNX Qwen2.5-0.5B-Instruct (smaller download + low RAM)
-    if HAS_OPTIMUM_ORT:
-        for fname in ("model_q4.onnx", "model_int8.onnx"):
-            try:
-                tokenizer = AutoTokenizer.from_pretrained(ORT_MODEL_ID)
-                try:
-                    model = ORTModelForCausalLM.from_pretrained(
-                        ORT_MODEL_ID,
-                        subfolder="onnx",
-                        file_name=fname,
-                        use_io_binding=False,
-                    )
-                except TypeError:
-                    model = ORTModelForCausalLM.from_pretrained(
-                        ORT_MODEL_ID,
-                        subfolder="onnx",
-                        file_name=fname,
-                    )
-                return tokenizer, model, True
-            except Exception:
-                continue
-
-    # 2. Native PyTorch Qwen2.5-0.5B-Instruct with fast Xet cache
-    try:
-        tokenizer = AutoTokenizer.from_pretrained(QWEN_MODEL_ID)
-        kwargs = {"low_cpu_mem_usage": True}
-        if HAS_TORCH:
-            kwargs["torch_dtype"] = torch.bfloat16
-        try:
-            model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, **kwargs)
-        except Exception:
-            model = AutoModelForCausalLM.from_pretrained(QWEN_MODEL_ID, low_cpu_mem_usage=True)
-        model.eval()
-        return tokenizer, model, False
-    except Exception:
-        pass
-
-    # 3. Compact 360M fallback if memory or weights are constrained
-    tokenizer = AutoTokenizer.from_pretrained(SMOLLM_FALLBACK_ID)
-    kwargs = {"low_cpu_mem_usage": True}
-    if HAS_TORCH:
-        kwargs["torch_dtype"] = torch.bfloat16
-    try:
-        model = AutoModelForCausalLM.from_pretrained(SMOLLM_FALLBACK_ID, **kwargs)
-    except Exception:
-        model = AutoModelForCausalLM.from_pretrained(SMOLLM_FALLBACK_ID, low_cpu_mem_usage=True)
-    model.eval()
-    return tokenizer, model, False
 
 
 def _extract_message_text(msg) -> tuple[str, str]:
@@ -1048,44 +989,107 @@ def _extract_message_text(msg) -> tuple[str, str]:
     return mapped_role, ""
 
 
-def _sanitize_local_output(text: str) -> str:
-    cleaned = re.sub(r"<\|im_(?:start|end)\|>", "", text)
-    cleaned = cleaned.replace("<|endoftext|>", "")
-    cleaned = re.sub(r"^(?:Assistant|ALIA AI)\s*:\s*", "", cleaned.strip(), flags=re.IGNORECASE)
-    return cleaned.strip()
-
-
 def _stream_plain_text(text: str):
     words = text.split(" ")
     for i, word in enumerate(words):
         yield {"text": word + (" " if i < len(words) - 1 else "")}
 
 
-def _build_local_system_prompt(tool_context: str, search_results: list[dict]) -> str:
+def _build_grounded_system_prompt(tool_context: str, search_results: list[dict]) -> str:
     today_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     base = (
-        f"You are ALIA AI, an intelligent, accurate AI assistant. Today's date is {today_str}. "
-        "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
-        "Write a clear, natural, well-structured answer (2 to 4 concise sentences or clean bullet points). "
-        "Use ONLY the verified live facts below when answering current events, standings, weather, or biographies; do not alter numbers, positions, or dates."
+        f"{SYSTEM_INSTRUCTION}\n\n"
+        f"Today's date is {today_str}. "
+        "Provide clear, natural, helpful, well-formatted answers."
     )
     if tool_context:
-        base += f"\n\nVerified Live Tool Data:\n{tool_context}"
+        base += f"\n\nVerified Live Data (use exact numbers, positions, and facts from here):\n{tool_context}"
     if search_results:
         snippet_lines = []
         for idx, r in enumerate(search_results, start=1):
-            body = (r.get("body") or "")[:450]
+            body = (r.get("body") or "")[:500]
             snippet_lines.append(f"[{idx}] {r.get('title', '')} — {body}")
-        joined = "\n".join(snippet_lines)[:2000]
+        joined = "\n".join(snippet_lines)[:2600]
         base += f"\n\nVerified Web Search Results:\n{joined}"
     return base
 
 
-def get_offline_response(conversation, use_search: bool = True, has_audio_only: bool = False):
+def _call_free_pollinations(messages: list[dict], images: list | None = None) -> str | None:
+    if not HAS_REQUESTS:
+        return None
+
+    api_messages = []
+    for idx_m, m in enumerate(messages):
+        is_last_user = (idx_m == len(messages) - 1) and m["role"] == "user"
+        if is_last_user and images:
+            content_parts = [{"type": "text", "text": m["content"]}]
+            for img in images[:2]:
+                buf = io.BytesIO()
+                img.save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                content_parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+            api_messages.append({"role": m["role"], "content": content_parts})
+        else:
+            api_messages.append({"role": m["role"], "content": m["content"]})
+
+    # 1. OpenAI-compatible free endpoint
+    try:
+        resp = requests.post(
+            "https://gen.pollinations.ai/v1/chat/completions",
+            headers={"Content-Type": "application/json", "Authorization": "Bearer none"},
+            json={
+                "model": "openai",
+                "messages": api_messages,
+                "temperature": 0.3,
+            },
+            timeout=15,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "").strip()
+            if text:
+                return text
+    except Exception:
+        pass
+
+    # 2. Classic free text endpoint fallback (text-only payload)
+    try:
+        text_only_messages = [
+            {"role": m["role"], "content": m["content"] if isinstance(m["content"], str) else str(m["content"])}
+            for m in messages
+        ]
+        resp = requests.post(
+            "https://text.pollinations.ai/",
+            headers={"Content-Type": "application/json"},
+            json={
+                "messages": text_only_messages,
+                "model": "openai",
+                "seed": random.randint(1, 1000000000),
+                "jsonMode": False,
+            },
+            timeout=15,
+        )
+        if resp.status_code == 200:
+            text = (resp.text or "").strip()
+            if text and not text.lstrip().startswith("<!DOCTYPE"):
+                return text
+    except Exception:
+        pass
+
+    return None
+
+
+def get_free_grounded_response(
+    conversation,
+    use_search: bool = True,
+    direct_fact_only: bool = False,
+    images: list | None = None,
+    has_audio_only: bool = False,
+):
     sources: list[dict] = []
 
     if has_audio_only:
-        msg = "Voice audio messages require Online mode to transcribe and analyze audio. Please type your question or disable Offline Local Mode."
+        msg = "Voice audio messages require a connected voice transcription key. Please type your question or attach a file."
         return _stream_plain_text(msg), sources
 
     extracted_history = [_extract_message_text(m) for m in conversation]
@@ -1107,7 +1111,6 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
             "I am ALIA AI, your intelligent assistant for coding, live sports standings, weather, research, and general questions. How can I help?"
         ), sources
 
-    # Fast deterministic arithmetic evaluation
     math_answer = try_evaluate_math(clean_query)
     if math_answer:
         return _stream_plain_text(math_answer), sources
@@ -1116,19 +1119,16 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
     search_results: list[dict] = []
 
     if should_search_web(last_user_msg, use_search):
-        # 1. Structured live sports standings tool
         sports_ctx, sports_sources = fetch_sports_live(clean_query)
         if sports_ctx:
             tool_context_parts.append(sports_ctx)
             sources.extend(sports_sources)
 
-        # 2. Structured live weather tool
         weather_ctx, weather_sources = fetch_weather_live(clean_query)
         if weather_ctx:
             tool_context_parts.append(weather_ctx)
             sources.extend(weather_sources)
 
-        # 3. Multi-source web search + full-page excerpt reader
         if not sports_ctx and not weather_ctx:
             search_results = search_web_live(clean_query, max_results=5)
             sources.extend(
@@ -1139,76 +1139,35 @@ def get_offline_response(conversation, use_search: bool = True, has_audio_only: 
 
     tool_context = "\n\n".join(tool_context_parts)
 
-    if not tool_context and not search_results and needs_live_facts(clean_query):
-        offline_notice = (
-            "I couldn't reach live web data right now to verify current information for that question. "
-            "Please check your internet connection or ensure Web Search Grounding is enabled in the sidebar menu and try again."
-        )
-        return _stream_plain_text(offline_notice), sources
-
-    try:
-        tokenizer, model, is_ort = load_offline_model()
-
-        system_prompt = _build_local_system_prompt(tool_context, search_results)
-        chat_messages = [{"role": "system", "content": system_prompt}]
-        for role, content in extracted_history[-4:]:
-            chat_messages.append({"role": role, "content": content[:1200]})
-
-        prompt_str = tokenizer.apply_chat_template(
-            chat_messages,
-            tokenize=False,
-            add_generation_prompt=True,
-        )
-        encoded = tokenizer(prompt_str, return_tensors="pt")
-        input_ids = encoded["input_ids"]
-        attention_mask = encoded["attention_mask"]
-
-        device = getattr(model, "device", None)
-        if not is_ort and device is not None and str(device) != "cpu":
-            input_ids = input_ids.to(device)
-            attention_mask = attention_mask.to(device)
-
-        gen_kwargs = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-            "max_new_tokens": 280,
-            "do_sample": True,
-            "temperature": 0.15,
-            "top_p": 0.9,
-            "repetition_penalty": 1.12,
-        }
-        if tokenizer.eos_token_id is not None:
-            gen_kwargs["pad_token_id"] = tokenizer.eos_token_id
-
-        if HAS_TORCH and not is_ort:
-            with torch.inference_mode():
-                outputs = model.generate(**gen_kwargs)
-        else:
-            outputs = model.generate(**gen_kwargs)
-
-        new_tokens = outputs[0][input_ids.shape[-1]:]
-        decoded = tokenizer.decode(new_tokens, skip_special_tokens=True)
-        response_text = _sanitize_local_output(decoded)
-
-        if not response_text or len(response_text) < 20:
-            if tool_context:
-                response_text = tool_context
-            elif search_results:
-                lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
-                response_text = "Here is what I found from current web results:\n\n" + "\n".join(lines)
-            else:
-                response_text = "I am ALIA AI. Could you share a bit more detail so I can help you accurately?"
-
-        return _stream_plain_text(response_text), sources
-
-    except Exception:
+    if direct_fact_only:
         if tool_context:
             return _stream_plain_text(tool_context), sources
         if search_results:
-            summary_lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
-            if summary_lines:
-                return _stream_plain_text("Here is what I found from current web results:\n\n" + "\n".join(summary_lines)), sources
-        return _stream_plain_text("I am ALIA AI. Local inference is temporarily busy—please try again shortly."), sources
+            lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:4] if r.get("body")]
+            return _stream_plain_text("\n".join(lines)), sources
+        return _stream_plain_text(
+            "Direct Fact Mode is enabled. Enable Web Search Grounding or turn off Direct Fact Mode for full conversational AI."
+        ), sources
+
+    system_prompt = _build_grounded_system_prompt(tool_context, search_results)
+    chat_messages = [{"role": "system", "content": system_prompt}]
+    for role, content in extracted_history[-10:]:
+        chat_messages.append({"role": role, "content": content[:3500]})
+
+    reply = _call_free_pollinations(chat_messages, images=images)
+    if reply:
+        return _stream_plain_text(reply), sources
+
+    if tool_context:
+        return _stream_plain_text(tool_context), sources
+    if search_results:
+        summary_lines = [f"- **{r['title']}**: {r['body']}" for r in search_results[:3] if r.get("body")]
+        if summary_lines:
+            return _stream_plain_text("Here is what I found from current web results:\n\n" + "\n".join(summary_lines)), sources
+
+    return _stream_plain_text(
+        "I couldn't reach the AI server right now. Please check your connection and try again shortly."
+    ), sources
 
 
 # =========================================================
@@ -1259,7 +1218,7 @@ def get_cloud_response_stream(contents, tools):
 
 
 # =========================================================
-# 7. FILE EXTRACTION HELPERS
+# 7. FILE EXTRACTION HELPERS (LOW MEMORY)
 # =========================================================
 
 
@@ -1277,6 +1236,7 @@ def parse_uploaded_files(files):
             try:
                 raw_bytes = uploaded_file.getvalue()
                 img = Image.open(io.BytesIO(raw_bytes))
+                img.thumbnail((1280, 1280))
                 images.append(img)
             except Exception:
                 pass
@@ -1484,13 +1444,15 @@ if prompt_text or attached_files or recorded_audio is not None:
         collected_sources: list[dict] = []
         seen_uris: set[str] = set()
 
-        is_offline = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
+        use_free_mode = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
         has_audio_only = bool(audio_bytes and not prompt_text)
 
-        if is_offline:
-            response_stream, collected_sources = get_offline_response(
+        if use_free_mode:
+            response_stream, collected_sources = get_free_grounded_response(
                 conversation_contents,
                 use_search=st.session_state.use_search,
+                direct_fact_only=st.session_state.offline_mode_toggle,
+                images=uploaded_images,
                 has_audio_only=has_audio_only,
             )
         else:
@@ -1500,9 +1462,11 @@ if prompt_text or attached_files or recorded_audio is not None:
                     tools=tools,
                 )
             except Exception:
-                response_stream, collected_sources = get_offline_response(
+                response_stream, collected_sources = get_free_grounded_response(
                     conversation_contents,
                     use_search=st.session_state.use_search,
+                    direct_fact_only=st.session_state.offline_mode_toggle,
+                    images=uploaded_images,
                     has_audio_only=has_audio_only,
                 )
 
@@ -1544,9 +1508,11 @@ if prompt_text or attached_files or recorded_audio is not None:
 
         except Exception:
             try:
-                fallback_stream, collected_sources = get_offline_response(
+                fallback_stream, collected_sources = get_free_grounded_response(
                     conversation_contents,
                     use_search=st.session_state.use_search,
+                    direct_fact_only=st.session_state.offline_mode_toggle,
+                    images=uploaded_images,
                     has_audio_only=has_audio_only,
                 )
                 for chunk in fallback_stream:

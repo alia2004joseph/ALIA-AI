@@ -1,10 +1,6 @@
 streamlit>=1.52.0
 google-genai
 Pillow
-torch
-transformers
-huggingface_hub>=0.32.0
-accelerate
-optimum[onnxruntime]
 ddgs
 pypdf
+requests
