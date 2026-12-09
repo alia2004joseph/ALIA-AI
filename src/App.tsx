@@ -51,10 +51,10 @@ function getSpeechRecognition(): BrowserSpeechRecognitionConstructor | null {
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
-function splitSpeechText(text: string, maxLength = 220): string[] {
+function splitSpeechText(text: string, maxLength = 160): string[] {
   const chunks: string[] = [];
   let remaining = text.trim();
-  const boundaries = ['. ', '? ', '! ', '; ', ', ', ' '];
+  const boundaries = ['. ', '? ', '! ', '; ', ': ', ', ', ' '];
 
   while (remaining.length > maxLength) {
     let splitAt = -1;
@@ -134,6 +134,8 @@ export function App() {
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const speechSessionRef = useRef(0);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speechKeepAliveRef = useRef<number | null>(null);
 
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -162,13 +164,22 @@ export function App() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isStreaming]);
 
+  const stopSpeechPlayback = () => {
+    speechSessionRef.current += 1;
+    if (speechKeepAliveRef.current !== null) {
+      window.clearInterval(speechKeepAliveRef.current);
+      speechKeepAliveRef.current = null;
+    }
+    activeUtteranceRef.current = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
   // Clean up speech synthesis & recognition on unmount
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        speechSessionRef.current += 1;
-        window.speechSynthesis.cancel();
-      }
+      stopSpeechPlayback();
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
@@ -177,10 +188,7 @@ export function App() {
 
   const handleNewChat = () => {
     if (isStreaming) return;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      speechSessionRef.current += 1;
-      window.speechSynthesis.cancel();
-    }
+    stopSpeechPlayback();
     setSpeakingMessageId(null);
     setMessages([]);
     setPendingImage(null);
@@ -260,25 +268,25 @@ export function App() {
     }
 
     if (speakingMessageId === messageId) {
-      speechSessionRef.current += 1;
-      window.speechSynthesis.cancel();
+      stopSpeechPlayback();
       setSpeakingMessageId(null);
       return;
     }
 
-    const sessionId = ++speechSessionRef.current;
-    window.speechSynthesis.cancel();
+    stopSpeechPlayback();
+    const sessionId = speechSessionRef.current;
 
     const cleanText = content
-      .replace(/```[\s\S]*?```/g, ' [code block omitted] ')
+      .replace(/```[\s\S]*?```/g, ' code block ')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .replace(/[#*_~]/g, '')
+      .replace(/\s+/g, ' ')
       .trim();
 
     if (!cleanText) return;
 
-    const chunks = splitSpeechText(cleanText);
+    const chunks = splitSpeechText(cleanText, 160);
     let chunkIndex = 0;
     const voices = window.speechSynthesis.getVoices();
     const englishVoice =
@@ -292,9 +300,31 @@ export function App() {
 
     setSpeakingMessageId(messageId);
 
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) {
+      speechKeepAliveRef.current = window.setInterval(() => {
+        if (sessionId !== speechSessionRef.current) {
+          if (speechKeepAliveRef.current !== null) {
+            window.clearInterval(speechKeepAliveRef.current);
+            speechKeepAliveRef.current = null;
+          }
+          return;
+        }
+        if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 10000);
+    }
+
     const speakNextChunk = () => {
       if (sessionId !== speechSessionRef.current) return;
       if (chunkIndex >= chunks.length) {
+        if (speechKeepAliveRef.current !== null) {
+          window.clearInterval(speechKeepAliveRef.current);
+          speechKeepAliveRef.current = null;
+        }
+        activeUtteranceRef.current = null;
         setSpeakingMessageId(null);
         return;
       }
@@ -302,16 +332,30 @@ export function App() {
       const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
       chunkIndex += 1;
       if (englishVoice) utterance.voice = englishVoice;
+      activeUtteranceRef.current = utterance;
       utterance.onend = speakNextChunk;
-      utterance.onerror = () => {
-        if (sessionId === speechSessionRef.current) {
+      utterance.onerror = (event) => {
+        if (sessionId !== speechSessionRef.current) return;
+        const err = (event as SpeechSynthesisErrorEvent | undefined)?.error;
+        if (err === 'interrupted' || err === 'canceled') {
+          if (speechKeepAliveRef.current !== null) {
+            window.clearInterval(speechKeepAliveRef.current);
+            speechKeepAliveRef.current = null;
+          }
+          activeUtteranceRef.current = null;
           setSpeakingMessageId(null);
+        } else {
+          speakNextChunk();
         }
       };
       window.speechSynthesis.speak(utterance);
     };
 
-    speakNextChunk();
+    window.setTimeout(() => {
+      if (sessionId === speechSessionRef.current) {
+        speakNextChunk();
+      }
+    }, 60);
   };
 
   const handleCopyMessage = async (messageId: string, content: string) => {

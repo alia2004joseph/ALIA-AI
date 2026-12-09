@@ -1450,15 +1450,11 @@ for idx, message in enumerate(st.session_state.messages):
                         st.markdown(f"- [{title}]({uri})")
 
         if message["role"] == "assistant" and message.get("content"):
-            clean_speech = (
-                message["content"]
-                .replace("```", " ")
-                .replace("`", "")
-                .replace("#", "")
-                .replace("*", "")
-                .replace("\n", " ")
-            )
-            escaped_speech = clean_speech.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')[:600]
+            clean_speech = re.sub(r"```[\s\S]*?```", " code block ", message["content"])
+            clean_speech = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean_speech)
+            clean_speech = re.sub(r"[#*_~`]", "", clean_speech)
+            clean_speech = re.sub(r"\s+", " ", clean_speech).strip()
+            speech_json = json.dumps(clean_speech).replace("</", "<\\/")
 
             components.html(
                 f"""
@@ -1468,26 +1464,118 @@ for idx, message in enumerate(st.session_state.messages):
                     </button>
                 </div>
                 <script>
-                let isPlaying_{idx} = false;
-                function playAudio_{idx}() {{
-                    const btn = document.getElementById('spk_{idx}');
-                    if (!window.speechSynthesis) return;
-                    if (isPlaying_{idx}) {{
-                        window.speechSynthesis.cancel();
-                        isPlaying_{idx} = false;
-                        btn.innerText = 'Read aloud';
-                        btn.style.color = '#94A3B8';
-                        return;
+                (function() {{
+                    const fullText_{idx} = {speech_json};
+                    let isPlaying_{idx} = false;
+                    let session_{idx} = 0;
+                    let keepAlive_{idx} = null;
+
+                    function splitSpeech_{idx}(text, maxLen) {{
+                        const chunks = [];
+                        let remaining = (text || '').trim();
+                        const boundaries = ['. ', '? ', '! ', '; ', ': ', ', ', ' '];
+                        while (remaining.length > maxLen) {{
+                            let splitAt = -1;
+                            for (const b of boundaries) {{
+                                const pos = remaining.lastIndexOf(b, maxLen);
+                                if (pos >= maxLen * 0.45) {{
+                                    splitAt = pos + b.length;
+                                    break;
+                                }}
+                            }}
+                            if (splitAt < 1) splitAt = maxLen;
+                            const part = remaining.slice(0, splitAt).trim();
+                            if (part) chunks.push(part);
+                            remaining = remaining.slice(splitAt).trim();
+                        }}
+                        if (remaining) chunks.push(remaining);
+                        return chunks;
                     }}
-                    window.speechSynthesis.cancel();
-                    const u = new SpeechSynthesisUtterance('{escaped_speech}');
-                    u.onend = () => {{ isPlaying_{idx} = false; btn.innerText = 'Read aloud'; btn.style.color = '#94A3B8'; }};
-                    u.onerror = () => {{ isPlaying_{idx} = false; btn.innerText = 'Read aloud'; btn.style.color = '#94A3B8'; }};
-                    window.speechSynthesis.speak(u);
-                    isPlaying_{idx} = true;
-                    btn.innerText = 'Stop audio';
-                    btn.style.color = '#60A5FA';
-                }}
+
+                    function resetUi_{idx}() {{
+                        const btn = document.getElementById('spk_{idx}');
+                        isPlaying_{idx} = false;
+                        if (keepAlive_{idx}) {{
+                            clearInterval(keepAlive_{idx});
+                            keepAlive_{idx} = null;
+                        }}
+                        window.__aliaUtterance_{idx} = null;
+                        if (btn) {{
+                            btn.innerText = 'Read aloud';
+                            btn.style.color = '#94A3B8';
+                        }}
+                    }}
+
+                    window.playAudio_{idx} = function() {{
+                        const btn = document.getElementById('spk_{idx}');
+                        const synth = window.speechSynthesis;
+                        if (!synth || !fullText_{idx}) return;
+
+                        if (isPlaying_{idx}) {{
+                            session_{idx} += 1;
+                            synth.cancel();
+                            resetUi_{idx}();
+                            return;
+                        }}
+
+                        const activeSession = ++session_{idx};
+                        synth.cancel();
+
+                        const chunks = splitSpeech_{idx}(fullText_{idx}, 160);
+                        if (!chunks.length) return;
+
+                        let chunkIndex = 0;
+                        isPlaying_{idx} = true;
+                        if (btn) {{
+                            btn.innerText = 'Stop audio';
+                            btn.style.color = '#60A5FA';
+                        }}
+
+                        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                        if (!isMobile) {{
+                            keepAlive_{idx} = setInterval(() => {{
+                                if (activeSession !== session_{idx}) {{
+                                    clearInterval(keepAlive_{idx});
+                                    keepAlive_{idx} = null;
+                                    return;
+                                }}
+                                if (synth.speaking && !synth.paused) {{
+                                    synth.pause();
+                                    synth.resume();
+                                }}
+                            }}, 10000);
+                        }}
+
+                        const speakNext = () => {{
+                            if (activeSession !== session_{idx}) return;
+                            if (chunkIndex >= chunks.length) {{
+                                resetUi_{idx}();
+                                return;
+                            }}
+                            const u = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+                            chunkIndex += 1;
+                            window.__aliaUtterance_{idx} = u;
+                            u.onend = () => {{
+                                if (activeSession !== session_{idx}) return;
+                                speakNext();
+                            }};
+                            u.onerror = (ev) => {{
+                                if (activeSession !== session_{idx}) return;
+                                const errCode = ev && ev.error ? ev.error : '';
+                                if (errCode === 'interrupted' || errCode === 'canceled') {{
+                                    resetUi_{idx}();
+                                }} else {{
+                                    speakNext();
+                                }}
+                            }};
+                            synth.speak(u);
+                        }};
+
+                        setTimeout(() => {{
+                            if (activeSession === session_{idx}) speakNext();
+                        }}, 60);
+                    }};
+                }})();
                 </script>
                 """,
                 height=32,
