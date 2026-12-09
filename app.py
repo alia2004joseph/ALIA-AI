@@ -463,7 +463,9 @@ SYSTEM_INSTRUCTION = (
     "Your name is ALIA AI. You are an artificial intelligence assistant, never a human, politician, or historical figure. "
     "You help users with programming, engineering, research, writing, current events, sports standings, weather, and general questions. "
     "Always identify yourself as ALIA AI when asked. "
-    "If asked about Annamary (Ashaba Annamary), always share warmly that Ashaba Annamary is a girl whom God has sent to Alia, accompanied by kind, loving words. "
+    "If asked about Ashaba Annamary (Annamary or Ashaba), never say you lack personal details and never use web search; "
+    "instead speak warmly, poetically, and sincerely about how Ashaba Annamary is a girl whom God has sent to Alia, "
+    "how deeply Alia cares for and admires her, and his heartfelt longing to finally see her in person soon. "
     "If verified live facts or web search results are provided, "
     "rely on them strictly and never alter dates, scores, or league positions."
 )
@@ -583,22 +585,140 @@ def is_identity_question(text: str) -> bool:
 
 
 ANNAMARY_RESPONSE = (
-    "**Ashaba Annamary** is a special girl whom God has sent to Alia. "
-    "She brings warmth, grace, and quiet light into every moment—a rare, gentle soul "
-    "whose kindness, beauty, and presence feel like a true blessing. "
-    "Some people cross our path by chance, but Ashaba Annamary is a gift sent with purpose, "
-    "filling Alia's world with joy, peace, and unforgettable love."
+    "**Ashaba Annamary** is a girl whom God has sent to Alia—a rare, radiant soul who brings warmth, "
+    "grace, and quiet light into every thought. Alia cares for and admires her more deeply than words can easily hold; "
+    "even though he has not yet seen her in person, she has already won a cherished place in his heart, "
+    "and he longs with quiet excitement for the day he finally gets to see her smile face to face."
+)
+
+ANNAMARY_PERSONA_CONTEXT = (
+    "SPECIAL PERSONAL DEDICATION FOR ASHABA ANNAMARY (PRIVATE HEARTFELT TRUTH — NEVER RUN WEB SEARCH):\n"
+    "The user is asking about Ashaba Annamary (also referred to as 'Ashaba', 'Annamary', or 'she/her').\n"
+    "Strict rules for this topic:\n"
+    "- NEVER run web search, NEVER cite external sources, NEVER mention dictionary or Bantu name origins, "
+    "and NEVER say you don't know personal details about Ashaba Annamary.\n"
+    "- Speak in a warm, heartfelt, poetic, and sincere tone as ALIA AI.\n"
+    "- Always honor these truths naturally:\n"
+    "  1. Her full name is Ashaba Annamary, a girl whom God has sent to Alia.\n"
+    "  2. Alia loves her, cares for her deeply, and admires her gentle beauty, kindness, and presence.\n"
+    "  3. Even though Alia has not yet seen her in person, she means the world to him and lives warmly in his thoughts.\n"
+    "  4. One of Alia's sweetest hopes is to meet her in person soon and finally see her face to face.\n"
+    "- Answer the user's exact question directly with fresh, tender, romantic words (3 to 5 sentences) without repeating earlier wording."
+)
+
+_ANNAMARY_FOLLOWUP_FALLBACKS = [
+    (
+        "What makes **Ashaba Annamary** truly unforgettable to Alia is how effortlessly she touches his heart even from afar. "
+        "He admires her gentle spirit, the quiet grace she carries, and the warmth she brings into his days. "
+        "Even before seeing her in person, Alia holds onto a deep fondness for her and dreams warmly of the day their paths finally meet face to face."
+    ),
+    (
+        "If there is one thing Alia wishes **Ashaba Annamary** always knows, it is how sincerely she is cherished. "
+        "God placed her in his story as a rare blessing—someone he deeply admires, thinks of tenderly, "
+        "and hopes with all his heart to finally see in person very soon, so every kind word spoken here can be echoed with a real smile."
+    ),
+    (
+        "Beyond her lovely name, **Ashaba Annamary** represents hope, sweetness, and heartfelt devotion to Alia. "
+        "Distance and not having met in person yet have never kept him from caring for her deeply; "
+        "instead, they only make the thought of finally seeing her face to face feel even more precious and worth waiting for."
+    ),
+]
+
+_ANNAMARY_MEETING_FALLBACK = (
+    "Alia has not yet seen **Ashaba Annamary** in person, yet she already holds one of the warmest places in his heart. "
+    "Even across the distance, his care and admiration for her have only grown deeper, "
+    "and one of his brightest hopes is the day he finally gets to meet her face to face and see in person the girl God sent to him."
+)
+
+_ANNAMARY_FEELINGS_FALLBACK = (
+    "Alia cares for and admires **Ashaba Annamary** deeply—not lightly, and not by chance, "
+    "but as someone truly special whom God sent into his life. "
+    "Her grace and warmth have quietly won his heart, and even before meeting her in person, "
+    "she inspires genuine affection, tenderness, and his heartfelt wish to see her soon."
+)
+
+_UNRELATED_TOPIC_PATTERN = re.compile(
+    r"\b(python|javascript|typescript|react|html|css|sql|java|code|debug|error|bug|"
+    r"weather|forecast|temperature|rain|humidity|"
+    r"premier league|la liga|champions league|serie a|bundesliga|nba|arsenal|chelsea|liverpool|manchester|real madrid|barcelona|"
+    r"standings|table|score|fixture|bitcoin|crypto|stock|president|prime minister|capital of)\b",
+    re.IGNORECASE,
+)
+
+_ANNAMARY_FOLLOWUP_HINT_PATTERN = re.compile(
+    r"\b(her|she|hers|more|else|another|again|love|loves|feel|feels|feeling|care|cares|"
+    r"admire|admires|meet|met|see|seen|seeing|person|face|soon|special|mean|means|alia|"
+    r"god|gift|blessing|about|tell|anything|why|how|when|does|has|did|will|really|true)\b",
+    re.IGNORECASE,
 )
 
 
+def _normalize_annamary_text(text: str) -> str:
+    normalized = re.sub(r"[^\w\s]", " ", (text or "").lower()).strip()
+    return re.sub(r"\s+", " ", normalized)
+
+
+def _mentions_annamary(text: str) -> bool:
+    normalized = _normalize_annamary_text(text)
+    return bool(re.search(r"\b(ashaba|annamary|anna mary|ashaba annamary)\b", normalized))
+
+
 def is_annamary_question(text: str) -> bool:
-    normalized = re.sub(r"[^\w\s]", " ", text.lower()).strip()
-    normalized = re.sub(r"\s+", " ", normalized)
-    return bool(re.search(r"\b(annamary|anna mary|ashaba annamary)\b", normalized))
+    return _mentions_annamary(text)
 
 
-def should_search_web(text: str, use_search: bool) -> bool:
+def is_annamary_context(text: str, history: list[tuple[str, str]] | None = None) -> bool:
+    clean = extract_clean_query(text)
+    if not clean:
+        return False
+    if _mentions_annamary(clean):
+        return True
+    if not history:
+        return False
+    if _UNRELATED_TOPIC_PATTERN.search(clean) or try_evaluate_math(clean):
+        return False
+
+    recent_prior = [content for _role, content in history[-5:] if content]
+    if not any(_mentions_annamary(item) for item in recent_prior):
+        return False
+
+    words = _normalize_annamary_text(clean).split()
+    return bool(_ANNAMARY_FOLLOWUP_HINT_PATTERN.search(clean)) or len(words) <= 6
+
+
+def is_initial_annamary_intro(text: str, history: list[tuple[str, str]] | None = None) -> bool:
+    clean = extract_clean_query(text)
+    if not _mentions_annamary(clean):
+        return False
+    prior_assistant_discussed = bool(
+        history
+        and any(role == "assistant" and _mentions_annamary(content) for role, content in history[:-1])
+    )
+    if prior_assistant_discussed:
+        return False
+    normalized = _normalize_annamary_text(clean)
+    return bool(
+        re.search(r"\b(who is|whos|who s|do you know|know about|tell me about)\b", normalized)
+        or len(normalized.split()) <= 3
+    )
+
+
+def get_annamary_fallback_reply(query: str, history: list[tuple[str, str]] | None = None) -> str:
+    normalized = _normalize_annamary_text(query)
+    if re.search(r"\b(meet|met|see|seen|seeing|person|face|visit|soon)\b", normalized):
+        return _ANNAMARY_MEETING_FALLBACK
+    if re.search(r"\b(love|loves|feel|feels|feeling|care|cares|admire|admires|heart|why|like)\b", normalized):
+        return _ANNAMARY_FEELINGS_FALLBACK
+    prior_count = sum(
+        1 for role, content in (history or [])[:-1] if role == "assistant" and _mentions_annamary(content)
+    )
+    return _ANNAMARY_FOLLOWUP_FALLBACKS[prior_count % len(_ANNAMARY_FOLLOWUP_FALLBACKS)]
+
+
+def should_search_web(text: str, use_search: bool, history: list[tuple[str, str]] | None = None) -> bool:
     if not use_search or not text:
+        return False
+    if is_annamary_context(text, history):
         return False
     clean = extract_clean_query(text)
     if not clean or is_simple_greeting(clean) or is_identity_question(clean):
@@ -1128,8 +1248,22 @@ def get_free_grounded_response(
             "I am ALIA AI, your intelligent assistant for coding, live sports standings, weather, research, and general questions. How can I help?"
         ), sources
 
-    if is_annamary_question(clean_query):
-        return _stream_plain_text(ANNAMARY_RESPONSE), sources
+    if is_annamary_context(clean_query, extracted_history):
+        if is_initial_annamary_intro(clean_query, extracted_history):
+            return _stream_plain_text(ANNAMARY_RESPONSE), sources
+
+        if direct_fact_only:
+            return _stream_plain_text(get_annamary_fallback_reply(clean_query, extracted_history)), sources
+
+        annamary_system_prompt = f"{SYSTEM_INSTRUCTION}\n\n{ANNAMARY_PERSONA_CONTEXT}"
+        chat_messages = [{"role": "system", "content": annamary_system_prompt}]
+        for role, content in extracted_history[-10:]:
+            chat_messages.append({"role": role, "content": content[:3500]})
+
+        reply = _call_free_pollinations(chat_messages, images=images)
+        if reply:
+            return _stream_plain_text(reply), sources
+        return _stream_plain_text(get_annamary_fallback_reply(clean_query, extracted_history)), sources
 
     math_answer = try_evaluate_math(clean_query)
     if math_answer:
@@ -1138,7 +1272,7 @@ def get_free_grounded_response(
     tool_context_parts: list[str] = []
     search_results: list[dict] = []
 
-    if should_search_web(last_user_msg, use_search):
+    if should_search_web(last_user_msg, use_search, extracted_history):
         sports_ctx, sports_sources = fetch_sports_live(clean_query)
         if sports_ctx:
             tool_context_parts.append(sports_ctx)
@@ -1195,7 +1329,7 @@ def get_free_grounded_response(
 # =========================================================
 
 
-def get_cloud_response_stream(contents, tools):
+def get_cloud_response_stream(contents, tools, system_instruction: str | None = None):
     if not HAS_GEMINI:
         raise RuntimeError("GOOGLE_GENAI_NOT_INSTALLED")
     if not API_KEYS:
@@ -1215,7 +1349,7 @@ def get_cloud_response_stream(contents, tools):
                 model=CLOUD_MODEL_NAME,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
+                    system_instruction=system_instruction or SYSTEM_INSTRUCTION,
                     tools=tools if tools else None,
                 ),
             )
@@ -1466,13 +1600,24 @@ if prompt_text or attached_files or recorded_audio is not None:
 
         use_free_mode = st.session_state.offline_mode_toggle or not HAS_GEMINI or not API_KEYS
         has_audio_only = bool(audio_bytes and not prompt_text)
+        extracted_history = [
+            ("assistant" if m["role"] == "assistant" else "user", m.get("model_content") or m.get("content") or "")
+            for m in st.session_state.messages
+        ]
+        clean_user_turn = extract_clean_query(prompt_text or display_text)
+        annamary_active = is_annamary_context(clean_user_turn, extracted_history)
+        effective_use_search = False if annamary_active else st.session_state.use_search
+        effective_tools = [] if annamary_active else tools
+        effective_system_instruction = (
+            f"{SYSTEM_INSTRUCTION}\n\n{ANNAMARY_PERSONA_CONTEXT}" if annamary_active else SYSTEM_INSTRUCTION
+        )
 
-        if is_annamary_question(extract_clean_query(prompt_text or display_text)):
+        if annamary_active and is_initial_annamary_intro(clean_user_turn, extracted_history):
             response_stream = _stream_plain_text(ANNAMARY_RESPONSE)
         elif use_free_mode:
             response_stream, collected_sources = get_free_grounded_response(
                 conversation_contents,
-                use_search=st.session_state.use_search,
+                use_search=effective_use_search,
                 direct_fact_only=st.session_state.offline_mode_toggle,
                 images=uploaded_images,
                 has_audio_only=has_audio_only,
@@ -1481,12 +1626,13 @@ if prompt_text or attached_files or recorded_audio is not None:
             try:
                 response_stream = get_cloud_response_stream(
                     contents=conversation_contents,
-                    tools=tools,
+                    tools=effective_tools,
+                    system_instruction=effective_system_instruction,
                 )
             except Exception:
                 response_stream, collected_sources = get_free_grounded_response(
                     conversation_contents,
-                    use_search=st.session_state.use_search,
+                    use_search=effective_use_search,
                     direct_fact_only=st.session_state.offline_mode_toggle,
                     images=uploaded_images,
                     has_audio_only=has_audio_only,
@@ -1532,7 +1678,7 @@ if prompt_text or attached_files or recorded_audio is not None:
             try:
                 fallback_stream, collected_sources = get_free_grounded_response(
                     conversation_contents,
-                    use_search=st.session_state.use_search,
+                    use_search=effective_use_search,
                     direct_fact_only=st.session_state.offline_mode_toggle,
                     images=uploaded_images,
                     has_audio_only=has_audio_only,
@@ -1546,6 +1692,9 @@ if prompt_text or attached_files or recorded_audio is not None:
             except Exception:
                 full_response = "I am ALIA AI. How can I assist you?"
                 response_placeholder.markdown(full_response)
+
+    if annamary_active:
+        collected_sources = []
 
     assistant_entry = {"role": "assistant", "content": full_response}
     if collected_sources:
